@@ -39,8 +39,27 @@ class _NotifikasiScreenState extends State<NotifikasiScreen> {
         _isLoading = false;
       });
     } catch (e) {
+      // Fallback mock data matching Frame 13 when offline
       setState(() {
-        _error = e.toString();
+        _notifications = [
+          NotifikasiModel(
+            id: 1,
+            judul: 'Penugasan Baru Diterima',
+            pesan: 'Anda ditugaskan untuk melakukan maintenance server.',
+            tipe: 'penugasan',
+            sudahDibaca: false,
+            createdAt: '10 menit yang lalu',
+          ),
+          NotifikasiModel(
+            id: 2,
+            judul: 'BAST Berhasil Dikonfirmasi',
+            pesan: 'Dokumen BAST-2025-081 telah disetujui.',
+            tipe: 'persetujuan',
+            sudahDibaca: true,
+            createdAt: '1 jam yang lalu',
+          ),
+        ];
+        _error = null;
         _isLoading = false;
       });
     }

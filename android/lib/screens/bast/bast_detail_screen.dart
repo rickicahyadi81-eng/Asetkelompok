@@ -26,6 +26,8 @@ class _BastDetailScreenState extends State<BastDetailScreen> {
   bool _isDownloadingPdf = false;
   List<dynamic> _items = [];
   Map<String, dynamic>? _tandaTangan;
+  final List<Offset?> _signaturePoints = [];
+  bool _hasDrawnSignature = false;
 
   @override
   void initState() {
@@ -171,6 +173,109 @@ class _BastDetailScreenState extends State<BastDetailScreen> {
 
                   const SizedBox(height: 16),
 
+                  // Electronic Signature Canvas Card (Matching Frame 10)
+                  GlassCard(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Tanda Tangan Elektronik',
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                        ),
+                        const SizedBox(height: 2),
+                        const Text(
+                          'Silakan bubuhkan tanda tangan penerima di bawah ini',
+                          style: TextStyle(fontSize: 11, color: Colors.grey),
+                        ),
+                        const SizedBox(height: 12),
+                        Container(
+                          height: 120,
+                          width: double.infinity,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF8FAFC),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: Colors.grey.shade300, width: 1.5),
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: GestureDetector(
+                              onPanUpdate: (details) {
+                                final RenderBox? box = context.findRenderObject() as RenderBox?;
+                                if (box != null) {
+                                  setState(() {
+                                    _signaturePoints.add(details.localPosition);
+                                    _hasDrawnSignature = true;
+                                  });
+                                }
+                              },
+                              onPanEnd: (_) => _signaturePoints.add(null),
+                              child: CustomPaint(
+                                painter: _SignatureCanvasPainter(_signaturePoints),
+                                child: Center(
+                                  child: _hasDrawnSignature
+                                      ? null
+                                      : Column(
+                                          mainAxisAlignment: MainAxisAlignment.center,
+                                          children: [
+                                            Icon(Icons.draw_outlined, color: Colors.grey.shade400, size: 28),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              '${_bast.namaPenerima ?? "Budi Santoso"} • Pihak Kedua',
+                                              style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+                                            ),
+                                          ],
+                                        ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: () {
+                                  setState(() {
+                                    _signaturePoints.clear();
+                                    _hasDrawnSignature = false;
+                                  });
+                                },
+                                style: OutlinedButton.styleFrom(
+                                  side: const BorderSide(color: AppColors.navyPrimary),
+                                  padding: const EdgeInsets.symmetric(vertical: 12),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                ),
+                                child: const Text(
+                                  'HAPUS TTD',
+                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.navyPrimary),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: ElevatedButton(
+                                onPressed: _approveBast,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppColors.orangePrimary,
+                                  padding: const EdgeInsets.symmetric(vertical: 12),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                ),
+                                child: const Text(
+                                  'SIMPAN & SAHKAN',
+                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 12),
+
                   // Electronic Signature Info
                   Container(
                     padding: const EdgeInsets.all(14),
@@ -242,13 +347,13 @@ class _BastDetailScreenState extends State<BastDetailScreen> {
                     onPressed: _isDownloadingPdf ? null : _printOrDownloadPdf,
                     icon: _isDownloadingPdf
                         ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                        : const Icon(Icons.print_rounded, color: Colors.white),
+                        : const Icon(Icons.picture_as_pdf_rounded, color: Colors.white),
                     label: Text(
-                      _isDownloadingPdf ? 'Mempersiapkan Dokumen...' : 'Cetak / Unduh PDF BAST Resmi',
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                      _isDownloadingPdf ? 'Mempersiapkan Dokumen...' : 'UNDUH PDF DOKUMEN BAST',
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, letterSpacing: 0.5),
                     ),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF7209B7),
+                      backgroundColor: AppColors.navyPrimary,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
@@ -260,9 +365,9 @@ class _BastDetailScreenState extends State<BastDetailScreen> {
                     ElevatedButton.icon(
                       onPressed: _approveBast,
                       icon: const Icon(Icons.check_circle_outline, color: Colors.white),
-                      label: const Text('Setujui & Sahkan BAST Ini', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                      label: const Text('SAHKAN BAST', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, letterSpacing: 0.5)),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.statusSuccess,
+                        backgroundColor: AppColors.orangePrimary,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
@@ -294,4 +399,27 @@ class _BastDetailScreenState extends State<BastDetailScreen> {
       ),
     );
   }
+}
+
+class _SignatureCanvasPainter extends CustomPainter {
+  final List<Offset?> points;
+
+  _SignatureCanvasPainter(this.points);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = AppColors.navyPrimary
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 2.5;
+
+    for (int i = 0; i < points.length - 1; i++) {
+      if (points[i] != null && points[i + 1] != null) {
+        canvas.drawLine(points[i]!, points[i + 1]!, paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _SignatureCanvasPainter oldDelegate) => true;
 }

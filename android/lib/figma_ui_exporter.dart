@@ -6,16 +6,26 @@ import 'core/providers/theme_provider.dart';
 import 'core/theme/app_theme.dart';
 import 'core/widgets/custom_badge.dart';
 import 'core/widgets/glass_card.dart';
+import 'models/aset_model.dart';
+import 'models/bast_model.dart';
 import 'models/pengguna_model.dart';
+import 'models/penugasan_model.dart';
+import 'screens/aset/aset_detail_screen.dart';
 import 'screens/aset/aset_list_screen.dart';
 import 'screens/auth/login_screen.dart';
+import 'screens/bast/bast_detail_screen.dart';
 import 'screens/bast/bast_list_screen.dart';
 import 'screens/laporan/laporan_screen.dart';
 import 'screens/main_navigation_screen.dart';
 import 'screens/notifikasi/notifikasi_screen.dart';
 import 'screens/operasional/operasional_hub_screen.dart';
 import 'screens/pengadaan/pengadaan_list_screen.dart';
+import 'screens/pengguna/pengguna_form_screen.dart';
+import 'screens/pengguna/pengguna_list_screen.dart';
+import 'screens/penugasan/penugasan_detail_screen.dart';
+import 'screens/penugasan/penugasan_form_screen.dart';
 import 'screens/penugasan/penugasan_list_screen.dart';
+import 'screens/penugasan/penugasan_pelaksanaan_screen.dart';
 import 'screens/profil/profil_screen.dart';
 import 'screens/scan/scan_screen.dart';
 
@@ -46,12 +56,12 @@ class MockAuthProviderForFigma extends AuthProvider {
   PenggunaModel? get pengguna => PenggunaModel(
         id: 1,
         nip: '199208152020011001',
-        nama: 'Kelompok 1',
-        email: 'kelompok1@siaset.go.id',
+        nama: 'Budi Santoso',
+        email: 'budi.santoso@siaset.go.id',
         nomorTelepon: '081234567890',
-        peran: PeranModel(id: 1, kode: 'PENGELOLA', nama: 'Pengelola Aset'),
+        peran: PeranModel(id: 1, kode: 'admin', nama: 'Pengelola Aset'),
         kantor: KantorModel(id: 101, kode: 'KP-JKT', nama: 'Kantor Pusat Jakarta', jenis: 'pusat'),
-        divisi: DivisiModel(id: 5, kode: 'TI', nama: 'Teknologi Informasi & Infrastruktur'),
+        divisi: DivisiModel(id: 5, kode: 'TI', nama: 'Teknologi Informasi'),
         hakAkses: ['aset.lihat', 'aset.kelola', 'penugasan.kelola', 'bast.kelola'],
       );
 }
@@ -91,59 +101,138 @@ class _FigmaGalleryHomeScreenState extends State<FigmaGalleryHomeScreen> {
       'widget': const DesignSystemShowcase(),
     },
     {
-      'title': 'Login Screen',
+      'title': '01. Login Screen',
       'icon': Icons.lock_outline,
       'widget': const LoginScreen(),
     },
     {
-      'title': 'Main Navigation & Dashboard',
+      'title': '02. Main Dashboard',
       'icon': Icons.dashboard_outlined,
       'widget': const MainNavigationScreen(),
     },
     {
-      'title': 'Daftar Aset',
+      'title': '03. Daftar Aset',
       'icon': Icons.inventory_2_outlined,
       'widget': const AsetListScreen(),
     },
     {
-      'title': 'Pengadaan Aset',
+      'title': '04. Detail Aset',
+      'icon': Icons.devices_outlined,
+      'widget': AsetDetailScreen(
+        aset: AsetModel(
+          id: 1,
+          nomorIndex: 'AST-2024-ELK-09',
+          namaAset: 'Dell XPS 15 9530 Developer',
+          merk: 'Dell',
+          nomorSeri: 'DXP9530-88192',
+          jenisKepemilikan: 'milik_sendiri',
+          kondisi: 'sangat_baik',
+          statusOperasional: 'aktif',
+          nilaiPerolehan: 32000000,
+          nilaiBukuSaatIni: 25600000,
+          akumulasiPenyusutan: 6400000,
+          tanggalPerolehan: '2024-01-15',
+          statusInventaris: 'lengkap',
+          namaKategori: 'Elektronik',
+          namaKantor: 'Kantor Pusat Jakarta',
+          namaDivisi: 'Lantai 3 - Ruang IT',
+        ),
+      ),
+    },
+    {
+      'title': '05. Pengadaan Aset',
       'icon': Icons.shopping_cart_outlined,
       'widget': const PengadaanListScreen(),
     },
     {
-      'title': 'Penugasan & Perawatan',
+      'title': '06. Penugasan & Perawatan',
       'icon': Icons.assignment_outlined,
       'widget': const PenugasanListScreen(),
     },
     {
-      'title': 'Berita Acara (BAST)',
+      'title': '07. Detail Penugasan (Validasi)',
+      'icon': Icons.fact_check_outlined,
+      'widget': PenugasanDetailScreen(
+        task: PenugasanModel(
+          id: 1,
+          nomorPenugasan: 'TSK-2025-019',
+          jenisPenugasan: 'pemeliharaan',
+          prioritas: 'tinggi',
+          tanggalPenugasan: '2025-03-14',
+          tenggatWaktu: '2025-03-20',
+          instruksi: 'Maintenance AC Central Lt.2',
+          statusPenugasan: 'menunggu_validasi',
+          namaPemberi: 'Rahmat Hidayat',
+          namaStaf: 'Budi Santoso',
+          catatanPelaksanaan: 'Pembersihan filter & penambahan freon R32.',
+        ),
+      ),
+    },
+    {
+      'title': '08. Form Penugasan',
+      'icon': Icons.add_task_rounded,
+      'widget': const PenugasanFormScreen(),
+    },
+    {
+      'title': '09. Berita Acara (BAST)',
       'icon': Icons.verified_outlined,
       'widget': const BastListScreen(),
     },
     {
-      'title': 'Operasional Hub',
+      'title': '10. Detail BAST & TTD',
+      'icon': Icons.draw_outlined,
+      'widget': BastDetailScreen(
+        bast: BastModel(
+          id: 1,
+          nomorBast: 'BAST-2025-081',
+          jenisTransaksi: 'serah_terima',
+          tanggalBast: '14 Maret 2025',
+          statusBast: 'menunggu_persetujuan',
+          namaPenyerah: 'Rahmat Hidayat (Manager HR)',
+          namaPenerima: 'Budi Santoso (Staf IT)',
+          namaKantor: 'Kantor Pusat Jakarta',
+        ),
+      ),
+    },
+    {
+      'title': '11. Operasional Hub',
       'icon': Icons.build_circle_outlined,
       'widget': const OperasionalHubScreen(),
     },
     {
-      'title': 'Laporan & Analitik',
+      'title': '12. Laporan & Analitik',
       'icon': Icons.assessment_outlined,
       'widget': const LaporanScreen(),
     },
     {
-      'title': 'Notifikasi Center',
+      'title': '13. Notifikasi Center',
       'icon': Icons.notifications_outlined,
       'widget': const NotifikasiScreen(),
     },
     {
-      'title': 'Scan QR Code',
+      'title': '14. Scan QR Code',
       'icon': Icons.qr_code_scanner_outlined,
       'widget': const ScanScreen(),
     },
     {
-      'title': 'Profil Pengguna',
+      'title': '15. Profil Pengguna',
       'icon': Icons.person_outline,
       'widget': const ProfilScreen(),
+    },
+    {
+      'title': '16. Pelaksanaan Tugas (Staf)',
+      'icon': Icons.playlist_add_check_rounded,
+      'widget': const PenugasanPelaksanaanScreen(),
+    },
+    {
+      'title': '17. Kelola Pengguna (Admin)',
+      'icon': Icons.manage_accounts_outlined,
+      'widget': const PenggunaListScreen(),
+    },
+    {
+      'title': '18. Tambah Pengguna',
+      'icon': Icons.person_add_alt_1_outlined,
+      'widget': const PenggunaFormScreen(),
     },
   ];
 

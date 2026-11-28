@@ -47,8 +47,8 @@
     }
 
     body {
-      background-color: #0d1117;
-      color: #e6edf3;
+      background-color: #FFFFFF;
+      color: #0B2545;
       padding: 40px;
     }
 
@@ -68,15 +68,15 @@
     }
 
     .header-info p {
-      color: #a0aec0;
+      color: #CBD5E1;
       font-size: 14px;
     }
 
-    /* Screen Canvas Grid */
+    /* Screen Canvas Grid (4 columns x 5 rows layout) */
     .screen-grid {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 40px;
+      display: grid;
+      grid-template-columns: repeat(4, 390px);
+      gap: 60px 44px;
       justify-content: flex-start;
     }
 
@@ -87,7 +87,7 @@
       background-color: var(--bg-light);
       border-radius: 40px;
       overflow: hidden;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 20px 40px rgba(11, 37, 69, 0.18);
       border: 8px solid #1f2937;
       position: relative;
       display: flex;
@@ -96,7 +96,7 @@
 
     .frame-title {
       position: absolute;
-      top: -30px;
+      top: -28px;
       left: 10px;
       font-size: 13px;
       font-weight: 700;
@@ -151,7 +151,7 @@
     }
 
     .glass-card {
-      background: linear-gradient(135deg, rgba(255,255,255,0.9) 0%, rgba(240,244,248,0.7) 100%);
+      background: linear-gradient(135deg, rgba(255,255,255,0.95) 0%, rgba(240,244,248,0.8) 100%);
       backdrop-filter: blur(10px);
       border-radius: 16px;
       padding: 16px;
@@ -165,7 +165,7 @@
       align-items: center;
       padding: 4px 10px;
       border-radius: 6px;
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 700;
       letter-spacing: 0.4px;
       text-transform: uppercase;
@@ -181,7 +181,7 @@
       background: var(--orange-primary);
       color: #FFFFFF;
       font-weight: 700;
-      font-size: 14px;
+      font-size: 13px;
       padding: 14px 20px;
       border-radius: 12px;
       border: none;
@@ -195,12 +195,52 @@
       background: var(--navy-primary);
       color: #FFFFFF;
       font-weight: 700;
-      font-size: 14px;
+      font-size: 13px;
       padding: 14px 20px;
       border-radius: 12px;
       border: none;
       width: 100%;
       text-align: center;
+      cursor: pointer;
+    }
+
+    .btn-success {
+      background: var(--status-success);
+      color: #FFFFFF;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 11px 16px;
+      border-radius: 10px;
+      border: none;
+      width: 100%;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .btn-outline-danger {
+      background: #FFFFFF;
+      color: var(--status-danger);
+      font-weight: 700;
+      font-size: 12px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1.5px solid var(--status-danger);
+      width: 100%;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .btn-outline-navy {
+      background: #FFFFFF;
+      color: var(--navy-primary);
+      font-weight: 700;
+      font-size: 12px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1.5px solid var(--navy-primary);
+      width: 100%;
+      text-align: center;
+      cursor: pointer;
     }
 
     /* Input Fields */
@@ -221,8 +261,11 @@
       border: 1px solid #CBD5E1;
       border-radius: 12px;
       padding: 12px 16px;
-      font-size: 14px;
+      font-size: 13px;
       color: var(--navy-darkest);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
     }
 
     /* Bottom Navigation Bar */
@@ -256,13 +299,46 @@
       padding: 20px;
       color: #FFFFFF;
     }
+
+    /* Quick Action Box */
+    .quick-action-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .quick-action-item {
+      background: #FFFFFF;
+      border-radius: 14px;
+      padding: 12px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid rgba(0, 0, 0, 0.04);
+      box-shadow: 0 2px 8px rgba(19, 49, 92, 0.05);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--navy-dark);
+      text-align: center;
+    }
+
+    .quick-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+    }
   </style>
 </head>
 <body>
 
   <div class="header-info">
-    <h1>SI-ASET Mobile - Complete Figma UI Bundle (Kelompok 1)</h1>
-    <p>Seluruh 15 Halaman & Activity SI-ASET Mobile dari Login hingga Laporan & Analitik LENGKAP untuk di-import langsung ke Figma Canvas.</p>
+    <h1>SI-ASET Mobile - Complete Figma UI Bundle (18 Screens)</h1>
+    <p>Seluruh 18 Halaman & Activity SI-ASET Mobile dari Login, Operasional, BAST, Pelaksanaan Tugas Staf, hingga Kelola Pengguna LENGKAP.</p>
   </div>
 
   <div class="screen-grid">
@@ -282,7 +358,7 @@
           <div class="glass-card" style="display: flex; flex-direction: column; gap: 16px;">
             <div class="input-group">
               <label>Email / NIP</label>
-              <div class="input-field">kelompok1@siaset.go.id</div>
+              <div class="input-field">budi.santoso@siaset.go.id</div>
             </div>
             <div class="input-group">
               <label>Kata Sandi</label>
@@ -302,9 +378,15 @@
         <div class="app-bar">
           <div>
             <div style="font-size: 11px; color: #64748B;">Selamat Pagi,</div>
-            <div style="font-size: 16px; font-weight: 800; color: var(--navy-dark);">Kelompok 1</div>
+            <div style="font-size: 16px; font-weight: 800; color: var(--navy-dark);">Budi Santoso</div>
           </div>
-          <div style="width: 36px; height: 36px; background: #E2E8F0; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--navy-primary);">K1</div>
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <div style="position: relative; width: 36px; height: 36px; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 15px;">
+              🔔
+              <span style="position: absolute; top: -3px; right: -3px; background: var(--status-danger); color: #fff; font-size: 9px; font-weight: 800; width: 16px; height: 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center;">3</span>
+            </div>
+            <div style="width: 36px; height: 36px; background: #E2E8F0; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; color: var(--navy-primary);">BS</div>
+          </div>
         </div>
         <div class="screen-content">
           <div class="stats-header">
@@ -316,7 +398,27 @@
             </div>
           </div>
 
-          <div style="font-size: 14px; font-weight: 700; color: var(--navy-dark); margin-top: 8px;">Aset Terbaru</div>
+          <div style="font-size: 13px; font-weight: 700; color: var(--navy-dark);">Menu Cepat</div>
+          <div class="quick-action-grid">
+            <div class="quick-action-item">
+              <div class="quick-icon" style="background: rgba(255, 122, 0, 0.12); color: var(--orange-primary);">📷</div>
+              <span>Scan QR</span>
+            </div>
+            <div class="quick-action-item">
+              <div class="quick-icon" style="background: #E2E8F0; color: var(--navy-primary);">➕</div>
+              <span>Tambah Aset</span>
+            </div>
+            <div class="quick-action-item">
+              <div class="quick-icon" style="background: #E2E8F0; color: var(--navy-primary);">🔄</div>
+              <span>Mutasi</span>
+            </div>
+            <div class="quick-action-item">
+              <div class="quick-icon" style="background: #E2E8F0; color: var(--navy-primary);">🔍</div>
+              <span>Cari</span>
+            </div>
+          </div>
+
+          <div style="font-size: 13px; font-weight: 700; color: var(--navy-dark); margin-top: 4px;">Aset Terbaru</div>
 
           <div class="card" style="display: flex; justify-content: space-between; align-items: center;">
             <div>
@@ -401,10 +503,10 @@
 
           <div class="card" style="display: flex; flex-direction: column; gap: 12px;">
             <div style="font-size: 14px; font-weight: 700; color: var(--navy-dark);">Spesifikasi & Detail</div>
-            <div style="display: flex; justify-content: space-between; font-size: 12px;"><span style="color: #64748B;">Nomor Seri:</span><span>DXP9530-88192</span></div>
-            <div style="display: flex; justify-content: space-between; font-size: 12px;"><span style="color: #64748B;">Tahun Perolehan:</span><span>2024</span></div>
-            <div style="display: flex; justify-content: space-between; font-size: 12px;"><span style="color: #64748B;">Pengguna Aset:</span><span>Kelompok 1</span></div>
-            <div style="display: flex; justify-content: space-between; font-size: 12px;"><span style="color: #64748B;">Lokasi:</span><span>Lantai 3 - Ruang IT</span></div>
+            <div style="display: flex; justify-content: space-between; font-size: 12px;"><span style="color: #64748B;">Nomor Seri:</span><span style="font-weight: 600;">DXP9530-88192</span></div>
+            <div style="display: flex; justify-content: space-between; font-size: 12px;"><span style="color: #64748B;">Tahun Perolehan:</span><span style="font-weight: 600;">2024</span></div>
+            <div style="display: flex; justify-content: space-between; font-size: 12px;"><span style="color: #64748B;">Pengguna Aset:</span><span style="font-weight: 600;">Budi Santoso</span></div>
+            <div style="display: flex; justify-content: space-between; font-size: 12px;"><span style="color: #64748B;">Lokasi:</span><span style="font-weight: 600;">Lantai 3 - Ruang IT</span></div>
           </div>
 
           <button class="btn-primary">CETAK LABEL QR CODE</button>
@@ -418,18 +520,23 @@
       <div class="mobile-frame">
         <div class="status-bar"><span>09:41</span> <span>5G 100%</span></div>
         <div class="app-bar">
-          <div class="app-bar-title">Pengajuan Pengadaan</div>
-          <div style="font-size: 20px;">+</div>
+          <div class="app-bar-title">Persetujuan Pengadaan</div>
+          <span class="badge badge-info">KEPALA KANTOR</span>
         </div>
         <div class="screen-content">
           <div class="card" style="display: flex; flex-direction: column; gap: 8px;">
             <div style="display: flex; justify-content: space-between;">
-              <span class="badge badge-warning">MENUNGGU PROSES</span>
+              <span class="badge badge-warning">MENUNGGU PERSETUJUAN</span>
               <span style="font-size: 11px; color: #64748B;">12 Mar 2025</span>
             </div>
             <div style="font-weight: 700; font-size: 15px; color: var(--navy-dark);">Pengadaan Server Rack 42U</div>
-            <div style="font-size: 12px; color: #64748B;">Pengusul: Kelompok 1</div>
+            <div style="font-size: 12px; color: #64748B;">Pengusul: Budi Santoso</div>
             <div style="font-size: 14px; font-weight: 800; color: var(--orange-primary);">Estimasi: Rp 85.000.000</div>
+            <div style="font-size: 11px; color: #64748B;">Alasan: Ekspansi kapasitas data center</div>
+            <div style="display: flex; gap: 10px; margin-top: 6px;">
+              <button class="btn-outline-danger">TOLAK</button>
+              <button class="btn-success">SETUJUI</button>
+            </div>
           </div>
 
           <div class="card" style="display: flex; flex-direction: column; gap: 8px;">
@@ -476,27 +583,47 @@
       </div>
     </div>
 
-    <!-- FRAME 07: DETAIL PENUGASAN -->
+    <!-- FRAME 07: DETAIL PENUGASAN (VALIDASI TUGAS) -->
     <div style="position: relative;">
       <span class="frame-title">07. Detail Penugasan</span>
       <div class="mobile-frame">
         <div class="status-bar"><span>09:41</span> <span>5G 100%</span></div>
         <div class="app-bar">
           <div>←</div>
-          <div class="app-bar-title">Detail Tugas</div>
+          <div class="app-bar-title">Validasi Tugas</div>
         </div>
         <div class="screen-content">
-          <span class="badge badge-warning" style="align-self: flex-start;">SEDANG DIKERJAKAN</span>
+          <span class="badge badge-warning" style="align-self: flex-start;">MENUNGGU VALIDASI</span>
           <h3 style="font-size: 18px; font-weight: 800; color: var(--navy-dark);">Maintenance AC Central Lt.2</h3>
 
-          <div class="card" style="display: flex; flex-direction: column; gap: 10px;">
-            <div style="font-size: 13px; color: #64748B;">Penanggung Jawab: <strong>Kelompok 1</strong></div>
-            <div style="font-size: 13px; color: #64748B;">Teknisi: <strong>Budi Santoso</strong></div>
-            <div style="font-size: 13px; color: #64748B;">Lokasi: <strong>Gedung Utama Lt. 2</strong></div>
-            <div style="font-size: 13px; color: #64748B;">Catatan: <strong>Pembersihan filter & penambahan freon R32.</strong></div>
+          <div class="card" style="display: flex; flex-direction: column; gap: 8px;">
+            <div style="font-size: 12px; color: #64748B;">Penanggung Jawab: <strong style="color: var(--navy-dark);">Rahmat Hidayat</strong></div>
+            <div style="font-size: 12px; color: #64748B;">Teknisi: <strong style="color: var(--navy-dark);">Budi Santoso</strong></div>
+            <div style="font-size: 12px; color: #64748B;">Lokasi: <strong style="color: var(--navy-dark);">Gedung Utama Lt. 2</strong></div>
+            <div style="font-size: 12px; color: #64748B;">Catatan: <strong style="color: var(--navy-dark);">Pembersihan filter & penambahan freon R32.</strong></div>
           </div>
 
-          <button class="btn-primary">UPDATE STATUS TERKINI</button>
+          <div class="card" style="display: flex; flex-direction: column; gap: 10px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span style="font-size: 12.5px; font-weight: 700; color: var(--navy-dark);">Foto Bukti Sebelum & Sesudah</span>
+              <span style="font-size: 10.5px; color: #64748B;">3 Foto</span>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;">
+              <div style="height: 68px; background: #E2E8F0; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; color: #64748B;">🖼️</div>
+              <div style="height: 68px; background: #E2E8F0; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; color: #64748B;">🖼️</div>
+              <div style="height: 68px; background: #E2E8F0; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; color: #64748B;">🖼️</div>
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label>Catatan Revisi / Validasi</label>
+            <div class="input-field" style="height: 64px; align-items: flex-start; color: #94A3B8;">Tambahkan catatan validasi manajer...</div>
+          </div>
+
+          <div style="display: flex; gap: 10px;">
+            <button class="btn-outline-danger">TOLAK & REVISI</button>
+            <button class="btn-success">SETUJUI</button>
+          </div>
         </div>
       </div>
     </div>
@@ -523,12 +650,17 @@
 
           <div class="input-group">
             <label>Pilih Teknisi / Pelaksana</label>
-            <div class="input-field">Tim IT Support (Kelompok 1)</div>
+            <div class="input-field">Budi Santoso (Tim IT Support)</div>
+          </div>
+
+          <div class="input-group">
+            <label>Skala Prioritas</label>
+            <div class="input-field"><span>Tinggi / Mendesak</span><span>▾</span></div>
           </div>
 
           <div class="input-group">
             <label>Catatan Instruksi</label>
-            <div class="input-field" style="height: 80px;">Harap dikerjakan sebelum tanggal 25 Maret...</div>
+            <div class="input-field" style="height: 76px; align-items: flex-start;">Harap dikerjakan sebelum tanggal 25 Maret...</div>
           </div>
 
           <button class="btn-primary">SIMPAN & KIRIM TUGAS</button>
@@ -551,7 +683,7 @@
               <span style="font-size: 11px; color: #64748B;">BAST-2025-081</span>
             </div>
             <div style="font-weight: 700; font-size: 14px; color: var(--navy-dark);">Serah Terima Laptop Macbook Pro</div>
-            <div style="font-size: 12px; color: #64748B;">Penerima: Kelompok 1</div>
+            <div style="font-size: 12px; color: #64748B;">Penerima: Budi Santoso</div>
           </div>
 
           <div class="card" style="display: flex; flex-direction: column; gap: 8px;">
@@ -576,14 +708,31 @@
           <div class="app-bar-title">Detail Berita Acara</div>
         </div>
         <div class="screen-content">
-          <span class="badge badge-success" style="align-self: flex-start;">TERVERIFIKASI & SAH</span>
+          <span class="badge badge-warning" style="align-self: flex-start;">MENUNGGU TANDA TANGAN</span>
           <h3 style="font-size: 18px; font-weight: 800; color: var(--navy-dark);">Serah Terima Laptop Macbook Pro</h3>
 
+          <div class="card" style="display: flex; flex-direction: column; gap: 8px;">
+            <div style="font-size: 12px; color: #64748B;">Nomor Dokumen: <strong style="color: var(--navy-dark);">BAST-2025-081</strong></div>
+            <div style="font-size: 12px; color: #64748B;">Pihak Pertama (Pemberi): <strong style="color: var(--navy-dark);">Rahmat Hidayat (Manager HR)</strong></div>
+            <div style="font-size: 12px; color: #64748B;">Pihak Kedua (Penerima): <strong style="color: var(--navy-dark);">Budi Santoso (Staf IT)</strong></div>
+            <div style="font-size: 12px; color: #64748B;">Tanggal: <strong style="color: var(--navy-dark);">14 Maret 2025</strong></div>
+          </div>
+
           <div class="card" style="display: flex; flex-direction: column; gap: 10px;">
-            <div style="font-size: 12px; color: #64748B;">Nomor Dokumen: <strong>BAST-2025-081</strong></div>
-            <div style="font-size: 12px; color: #64748B;">Pihak Pertama (Pemberi): <strong>Rahmat Hidayat (Manager HR)</strong></div>
-            <div style="font-size: 12px; color: #64748B;">Pihak Kedua (Penerima): <strong>Kelompok 1</strong></div>
-            <div style="font-size: 12px; color: #64748B;">Tanggal: <strong>14 Maret 2025</strong></div>
+            <div>
+              <div style="font-size: 13px; font-weight: 700; color: var(--navy-dark);">Tanda Tangan Elektronik</div>
+              <div style="font-size: 10.5px; color: #64748B;">Silakan bubuhkan tanda tangan penerima di bawah ini</div>
+            </div>
+            <div style="height: 110px; background: #F8FAFC; border: 1.5px dashed #CBD5E1; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative;">
+              <svg width="160" height="50" viewBox="0 0 160 50" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M15 38C22 20 28 8 34 25C40 42 48 10 56 14C64 18 58 38 68 35C78 32 88 18 96 24C104 30 118 22 145 26" stroke="#13315C" stroke-width="2.5" stroke-linecap="round"/>
+              </svg>
+              <span style="font-size: 10px; color: #94A3B8; margin-top: 4px;">Budi Santoso • Pihak Kedua</span>
+            </div>
+            <div style="display: flex; gap: 10px;">
+              <button class="btn-outline-navy">HAPUS TTD</button>
+              <button class="btn-primary" style="padding: 10px 14px; font-size: 12px;">SIMPAN & SAHKAN</button>
+            </div>
           </div>
 
           <button class="btn-secondary">UNDUH PDF DOKUMEN BAST</button>
@@ -651,7 +800,34 @@
             </div>
           </div>
 
-          <button class="btn-primary">EXPORT REKAPITULASI (EXCEL)</button>
+          <div class="card" style="display: flex; flex-direction: column; gap: 10px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span style="font-size: 14px; font-weight: 700; color: var(--navy-dark);">Penyusutan Aset</span>
+              <span style="font-size: 10px; color: #64748B;">Garis Lurus (20%)</span>
+            </div>
+            <div style="background: #F1F5F9; padding: 6px 10px; border-radius: 6px; display: flex; justify-content: space-between; font-size: 10px; font-weight: 700; color: #475569;">
+              <span>Aset</span>
+              <span>Nilai Awal</span>
+              <span>Nilai Buku</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-size: 11px; padding: 4px 2px; border-bottom: 1px solid #F1F5F9;">
+              <span style="font-weight: 600;">Dell XPS 15</span>
+              <span style="color: #64748B;">Rp 32.000.000</span>
+              <strong style="color: var(--navy-dark);">Rp 25.600.000</strong>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-size: 11px; padding: 4px 2px; border-bottom: 1px solid #F1F5F9;">
+              <span style="font-weight: 600;">Honda HR-V</span>
+              <span style="color: #64748B;">Rp 385.000.000</span>
+              <strong style="color: var(--navy-dark);">Rp 308.000.000</strong>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-size: 11px; padding: 4px 2px;">
+              <span style="font-weight: 600;">MacBook Pro</span>
+              <span style="color: #64748B;">Rp 24.500.000</span>
+              <strong style="color: var(--navy-dark);">Rp 19.600.000</strong>
+            </div>
+          </div>
+
+          <button class="btn-primary">EXPORT REKAPITULASI (PDF)</button>
         </div>
       </div>
     </div>
@@ -690,13 +866,20 @@
     <div style="position: relative;">
       <span class="frame-title">14. Scan QR Code</span>
       <div class="mobile-frame">
-        <div class="status-bar" style="color: #fff;"><span>09:41</span> <span>5G 100%</span></div>
+        <div class="status-bar" style="background: #05162A; color: #fff;"><span>09:41</span> <span>5G 100%</span></div>
         <div class="screen-content" style="background: #05162A; color: #fff; justify-content: center; align-items: center; text-align: center;">
           <h3 style="font-size: 18px; font-weight: 700;">Pindai QR Code Aset</h3>
           <p style="font-size: 12px; color: #94A3B8; margin-top: 4px;">Arahkan kamera ke kode QR pada fisik barang</p>
 
-          <div style="width: 220px; height: 220px; border: 3px dashed var(--orange-primary); border-radius: 20px; margin: 30px 0; display: flex; align-items: center; justify-content: center;">
-            <div style="width: 180px; height: 180px; background: rgba(255, 122, 0, 0.1); border-radius: 12px;"></div>
+          <div style="width: 220px; height: 220px; border: 3px dashed var(--orange-primary); border-radius: 20px; margin: 24px 0 18px; display: flex; align-items: center; justify-content: center;">
+            <div style="width: 180px; height: 180px; background: rgba(255, 255, 255, 0.08); border-radius: 12px;"></div>
+          </div>
+
+          <div style="display: inline-flex; align-items: center; gap: 12px; background: rgba(255,255,255,0.1); padding: 8px 18px; border-radius: 24px; margin-bottom: 14px; font-size: 12px; font-weight: 600;">
+            <span>🔦 Senter</span>
+            <div style="width: 36px; height: 20px; background: #475569; border-radius: 12px; position: relative;">
+              <div style="width: 16px; height: 16px; background: #fff; border-radius: 50%; position: absolute; top: 2px; left: 2px;"></div>
+            </div>
           </div>
 
           <button class="btn-primary" style="width: 80%;">INPUT KODE MANUAL</button>
@@ -713,28 +896,286 @@
           <div class="app-bar-title">Profil Saya</div>
         </div>
         <div class="screen-content" style="align-items: center;">
-          <div style="width: 84px; height: 84px; background: var(--navy-primary); border-radius: 50%; color: #fff; font-size: 32px; font-weight: 800; display: flex; align-items: center; justify-content: center; margin-top: 12px;">K1</div>
-          <h3 style="font-size: 18px; font-weight: 800; color: var(--navy-dark); margin-top: 12px;">Kelompok 1</h3>
-          <span class="badge badge-info">PENGELOLA ASET UTAMA</span>
+          <div style="width: 80px; height: 80px; background: var(--navy-primary); border-radius: 50%; color: #fff; font-size: 28px; font-weight: 800; display: flex; align-items: center; justify-content: center; margin-top: 6px;">BS</div>
+          <h3 style="font-size: 18px; font-weight: 800; color: var(--navy-dark); margin-top: 8px;">Budi Santoso</h3>
+          <span class="badge badge-info">PENGELOLA ASET</span>
 
-          <div class="card" style="width: 100%; margin-top: 20px; display: flex; flex-direction: column; gap: 14px;">
-            <div style="display: flex; justify-content: space-between; font-size: 13px;">
-              <span style="color: #64748B;">User</span>
-              <span style="font-weight: 700; color: var(--navy-dark);">Kelompok 1</span>
+          <div class="card" style="width: 100%; margin-top: 12px; display: flex; flex-direction: column; gap: 12px;">
+            <div style="display: flex; justify-content: space-between; font-size: 12.5px;">
+              <span style="color: #64748B;">Nama</span>
+              <span style="font-weight: 700; color: var(--navy-dark);">Budi Santoso</span>
             </div>
-            <div style="display: flex; justify-content: space-between; font-size: 13px;">
+            <div style="display: flex; justify-content: space-between; font-size: 12.5px;">
               <span style="color: #64748B;">NIP</span>
               <span style="font-weight: 700; color: var(--navy-dark);">199208152020011001</span>
             </div>
-            <div style="display: flex; justify-content: space-between; font-size: 13px;">
+            <div style="display: flex; justify-content: space-between; font-size: 12.5px;">
               <span style="color: #64748B;">Kantor</span>
               <span style="font-weight: 700; color: var(--navy-dark);">Kantor Pusat Jakarta</span>
             </div>
-            <div style="display: flex; justify-content: space-between; font-size: 13px;">
+            <div style="display: flex; justify-content: space-between; font-size: 12.5px;">
               <span style="color: #64748B;">Divisi</span>
               <span style="font-weight: 700; color: var(--navy-dark);">Teknologi Informasi</span>
             </div>
           </div>
+
+          <div class="card" style="width: 100%; display: flex; flex-direction: column; gap: 14px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <div style="width: 32px; height: 32px; background: #F1F5F9; border-radius: 8px; display: flex; align-items: center; justify-content: center;">🌙</div>
+                <div>
+                  <div style="font-size: 12.5px; font-weight: 700; color: var(--navy-dark);">Mode Gelap</div>
+                  <div style="font-size: 10px; color: #94A3B8;">Tampilan nyaman di malam hari</div>
+                </div>
+              </div>
+              <div style="width: 38px; height: 22px; background: #CBD5E1; border-radius: 12px; position: relative;">
+                <div style="width: 18px; height: 18px; background: #FFFFFF; border-radius: 50%; position: absolute; top: 2px; left: 2px;"></div>
+              </div>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #F1F5F9; padding-top: 12px;">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <div style="width: 32px; height: 32px; background: #F1F5F9; border-radius: 8px; display: flex; align-items: center; justify-content: center;">🔒</div>
+                <span style="font-size: 12.5px; font-weight: 700; color: var(--navy-dark);">Ubah Kata Sandi</span>
+              </div>
+              <span style="color: #94A3B8;">›</span>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #F1F5F9; padding-top: 12px;">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <div style="width: 32px; height: 32px; background: var(--status-danger-bg); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: var(--status-danger);">🚪</div>
+                <span style="font-size: 12.5px; font-weight: 700; color: var(--status-danger);">Keluar Akun</span>
+              </div>
+              <span style="color: var(--status-danger);">›</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FRAME 16: PELAKSANAAN TUGAS (STAF) -->
+    <div style="position: relative;">
+      <span class="frame-title">16. Pelaksanaan Tugas</span>
+      <div class="mobile-frame">
+        <div class="status-bar"><span>09:41</span> <span>5G 100%</span></div>
+        <div class="app-bar">
+          <div>←</div>
+          <div class="app-bar-title">Pelaksanaan Tugas</div>
+        </div>
+        <div class="screen-content">
+          <span class="badge badge-warning" style="align-self: flex-start;">SEDANG DIKERJAKAN</span>
+          <h3 style="font-size: 17px; font-weight: 800; color: var(--navy-dark);">Stock Opname Aset IT Lantai 3</h3>
+
+          <div class="card" style="display: flex; flex-direction: column; gap: 12px;">
+            <div style="display: flex; justify-content: space-between; font-size: 12px;">
+              <strong style="color: var(--navy-dark);">Checklist Aset</strong>
+              <span style="color: #64748B;">2 dari 3 Selesai</span>
+            </div>
+            <div style="height: 6px; background: #E2E8F0; border-radius: 4px; overflow: hidden;">
+              <div style="width: 66%; height: 100%; background: var(--orange-primary);"></div>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 4px;">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <div style="width: 22px; height: 22px; background: var(--status-success); color: #fff; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 12px;">✓</div>
+                <div>
+                  <div style="font-size: 12.5px; font-weight: 700; color: var(--navy-dark);">Dell XPS 15 9530 Developer</div>
+                  <div style="font-size: 10.5px; color: #64748B;">AST-2024-ELK-09</div>
+                </div>
+              </div>
+              <span class="badge badge-success">BAIK</span>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #F1F5F9; padding-top: 8px;">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <div style="width: 22px; height: 22px; background: var(--status-success); color: #fff; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 12px;">✓</div>
+                <div>
+                  <div style="font-size: 12.5px; font-weight: 700; color: var(--navy-dark);">MacBook Pro M2 Max</div>
+                  <div style="font-size: 10.5px; color: #64748B;">AST-2024-ELK-01</div>
+                </div>
+              </div>
+              <span class="badge badge-warning">RUSAK RINGAN</span>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #F1F5F9; padding-top: 8px;">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <div style="width: 22px; height: 22px; border: 2px solid #CBD5E1; border-radius: 6px;"></div>
+                <div>
+                  <div style="font-size: 12.5px; font-weight: 700; color: var(--navy-dark);">Proyektor Epson EB-X500</div>
+                  <div style="font-size: 10.5px; color: #64748B;">AST-2023-ELK-14</div>
+                </div>
+              </div>
+              <span style="font-size: 10px; font-weight: 700; color: #64748B;">BELUM DICEK</span>
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label>Upload Foto Bukti (Wajib)</label>
+            <div style="height: 82px; background: #FFFFFF; border: 1.5px dashed #CBD5E1; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #64748B; font-size: 11px;">
+              <span style="font-size: 20px;">📷</span>
+              <span>Ambil Foto Kondisi Sebelum & Sesudah</span>
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label>Catatan Temuan</label>
+            <div class="input-field" style="height: 60px; align-items: flex-start; color: #94A3B8;">Tuliskan hasil pengecekan fisik aset...</div>
+          </div>
+
+          <button class="btn-primary" style="background: #CBD5E1; color: #64748B; box-shadow: none;">KIRIM LAPORAN KE MANAJER</button>
+          <div style="font-size: 10px; color: #94A3B8; text-align: center; margin-top: -8px;">*Selesaikan semua checklist & foto bukti untuk mengirim</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FRAME 17: KELOLA PENGGUNA (ADMIN) -->
+    <div style="position: relative;">
+      <span class="frame-title">17. Kelola Pengguna</span>
+      <div class="mobile-frame">
+        <div class="status-bar"><span>09:41</span> <span>5G 100%</span></div>
+        <div class="app-bar">
+          <div class="app-bar-title">Kelola Pengguna</div>
+          <span class="badge badge-info">ADMIN</span>
+        </div>
+        <div class="screen-content" style="gap: 12px;">
+          <div class="input-field" style="color: #94A3B8; padding: 10px 14px;">🔍 Cari nama, NIP, atau email...</div>
+
+          <div style="display: flex; gap: 6px; overflow-x: auto;">
+            <span style="background: var(--navy-primary); color: #fff; padding: 5px 12px; border-radius: 16px; font-size: 10.5px; font-weight: 700;">Semua</span>
+            <span style="background: #FFFFFF; border: 1px solid #CBD5E1; color: var(--navy-dark); padding: 5px 10px; border-radius: 16px; font-size: 10.5px; font-weight: 600;">Kepala Kantor</span>
+            <span style="background: #FFFFFF; border: 1px solid #CBD5E1; color: var(--navy-dark); padding: 5px 10px; border-radius: 16px; font-size: 10.5px; font-weight: 600;">Manajer</span>
+            <span style="background: #FFFFFF; border: 1px solid #CBD5E1; color: var(--navy-dark); padding: 5px 10px; border-radius: 16px; font-size: 10.5px; font-weight: 600;">Staf</span>
+          </div>
+
+          <div class="card" style="padding: 12px; display: flex; flex-direction: column; gap: 8px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <div style="width: 36px; height: 36px; background: var(--navy-primary); color: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px;">BS</div>
+                <div>
+                  <div style="font-size: 13px; font-weight: 700; color: var(--navy-dark);">Budi Santoso</div>
+                  <div style="font-size: 10.5px; color: #64748B;">NIP: 199208152020011001</div>
+                </div>
+              </div>
+              <span class="badge badge-info">STAF TEKNISI</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-size: 10.5px; color: #64748B; border-top: 1px solid #F1F5F9; padding-top: 6px;">
+              <span>Kantor Pusat Jakarta • Divisi TI</span>
+              <span style="color: var(--status-success); font-weight: 700;">● Aktif</span>
+            </div>
+          </div>
+
+          <div class="card" style="padding: 12px; display: flex; flex-direction: column; gap: 8px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <div style="width: 36px; height: 36px; background: var(--navy-primary); color: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px;">RH</div>
+                <div>
+                  <div style="font-size: 13px; font-weight: 700; color: var(--navy-dark);">Rahmat Hidayat</div>
+                  <div style="font-size: 10.5px; color: #64748B;">NIP: 198804122015021003</div>
+                </div>
+              </div>
+              <span class="badge badge-info">MANAJER</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-size: 10.5px; color: #64748B; border-top: 1px solid #F1F5F9; padding-top: 6px;">
+              <span>Kantor Pusat Jakarta • Operasional</span>
+              <span style="color: var(--status-success); font-weight: 700;">● Aktif</span>
+            </div>
+          </div>
+
+          <div class="card" style="padding: 12px; display: flex; flex-direction: column; gap: 8px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <div style="width: 36px; height: 36px; background: var(--navy-primary); color: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px;">SR</div>
+                <div>
+                  <div style="font-size: 13px; font-weight: 700; color: var(--navy-dark);">Siti Rahmawati</div>
+                  <div style="font-size: 10.5px; color: #64748B;">NIP: 198511202010012001</div>
+                </div>
+              </div>
+              <span class="badge badge-info">KEPALA KANTOR</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-size: 10.5px; color: #64748B; border-top: 1px solid #F1F5F9; padding-top: 6px;">
+              <span>Kantor Cabang Bekasi • Pimpinan</span>
+              <span style="color: var(--status-success); font-weight: 700;">● Aktif</span>
+            </div>
+          </div>
+
+          <div class="card" style="padding: 12px; display: flex; flex-direction: column; gap: 8px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <div style="width: 36px; height: 36px; background: var(--navy-primary); color: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px;">AP</div>
+                <div>
+                  <div style="font-size: 13px; font-weight: 700; color: var(--navy-dark);">Andi Pratama</div>
+                  <div style="font-size: 10.5px; color: #64748B;">NIP: 199506102022031002</div>
+                </div>
+              </div>
+              <span class="badge badge-info">STAF TEKNISI</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-size: 10.5px; color: #64748B; border-top: 1px solid #F1F5F9; padding-top: 6px;">
+              <span>Kantor Cabang Bekasi • Logistik</span>
+              <span style="color: #94A3B8; font-weight: 700;">● Nonaktif</span>
+            </div>
+          </div>
+
+          <button class="btn-primary">+ TAMBAH PENGGUNA BARU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- FRAME 18: FORM TAMBAH PENGGUNA -->
+    <div style="position: relative;">
+      <span class="frame-title">18. Tambah Pengguna</span>
+      <div class="mobile-frame">
+        <div class="status-bar"><span>09:41</span> <span>5G 100%</span></div>
+        <div class="app-bar">
+          <div>←</div>
+          <div class="app-bar-title">Tambah Pengguna</div>
+        </div>
+        <div class="screen-content" style="gap: 11px;">
+          <div class="input-group">
+            <label>Nama Lengkap</label>
+            <div class="input-field" style="padding: 10px 14px;">Budi Santoso</div>
+          </div>
+
+          <div class="input-group">
+            <label>Email</label>
+            <div class="input-field" style="padding: 10px 14px;">budi.santoso@siaset.go.id</div>
+          </div>
+
+          <div class="input-group">
+            <label>NIP</label>
+            <div class="input-field" style="padding: 10px 14px;">199208152020011001</div>
+          </div>
+
+          <div class="input-group">
+            <label>Peran</label>
+            <div class="input-field" style="padding: 10px 14px;"><span>Staf Teknisi</span><span>▾</span></div>
+          </div>
+
+          <div class="input-group">
+            <label>Kantor</label>
+            <div class="input-field" style="padding: 10px 14px;"><span>Kantor Pusat Jakarta</span><span>▾</span></div>
+          </div>
+
+          <div class="input-group">
+            <label>Divisi</label>
+            <div class="input-field" style="padding: 10px 14px;"><span>Teknologi Informasi</span><span>▾</span></div>
+          </div>
+
+          <div class="input-group">
+            <label>Kata Sandi Awal</label>
+            <div class="input-field" style="padding: 10px 14px;"><span>••••••••</span><span>👁️</span></div>
+          </div>
+
+          <div class="card" style="padding: 10px 14px; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <div style="font-size: 12px; font-weight: 700; color: var(--navy-dark);">Status Aktif</div>
+              <div style="font-size: 10px; color: #64748B;">Izinkan pengguna masuk ke sistem</div>
+            </div>
+            <div style="width: 38px; height: 22px; background: var(--orange-primary); border-radius: 12px; position: relative;">
+              <div style="width: 18px; height: 18px; background: #FFFFFF; border-radius: 50%; position: absolute; top: 2px; right: 2px;"></div>
+            </div>
+          </div>
+
+          <button class="btn-primary">SIMPAN PENGGUNA</button>
         </div>
       </div>
     </div>

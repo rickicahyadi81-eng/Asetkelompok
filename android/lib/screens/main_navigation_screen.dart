@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 import '../../core/constants/colors.dart';
 import 'aset/aset_list_screen.dart';
 import 'dashboard/dashboard_screen.dart';
-import 'laporan/laporan_screen.dart';
-import 'operasional/operasional_hub_screen.dart';
-import 'scan/scan_screen.dart';
+import 'penugasan/penugasan_list_screen.dart';
+import 'profil/profil_screen.dart';
 
 class MainNavigationScreen extends StatefulWidget {
   final int initialIndex;
@@ -36,9 +35,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     final List<Widget> pages = [
       DashboardScreen(onNavigateTab: _onTabTapped),
       const AsetListScreen(),
-      const ScanScreen(),
-      const OperasionalHubScreen(),
-      const LaporanScreen(),
+      const PenugasanListScreen(),
+      const ProfilScreen(),
     ];
 
     return Scaffold(
@@ -64,8 +62,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           indicatorColor: AppColors.orangePrimary.withValues(alpha: 0.2),
           destinations: const [
             NavigationDestination(
-              icon: Icon(Icons.dashboard_outlined),
-              selectedIcon: Icon(Icons.dashboard_rounded, color: AppColors.orangePrimary),
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home_filled, color: AppColors.orangePrimary),
               label: 'Beranda',
             ),
             NavigationDestination(
@@ -74,19 +72,14 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               label: 'Aset',
             ),
             NavigationDestination(
-              icon: Icon(Icons.qr_code_scanner_outlined),
-              selectedIcon: Icon(Icons.qr_code_scanner_rounded, color: AppColors.orangePrimary),
-              label: 'Scan',
-            ),
-            NavigationDestination(
               icon: Icon(Icons.assignment_outlined),
               selectedIcon: Icon(Icons.assignment_rounded, color: AppColors.orangePrimary),
-              label: 'Operasional',
+              label: 'Penugasan',
             ),
             NavigationDestination(
-              icon: Icon(Icons.analytics_outlined),
-              selectedIcon: Icon(Icons.analytics_rounded, color: AppColors.orangePrimary),
-              label: 'Laporan',
+              icon: Icon(Icons.person_outline_rounded),
+              selectedIcon: Icon(Icons.person_rounded, color: AppColors.orangePrimary),
+              label: 'Profil',
             ),
           ],
         ),

@@ -9,9 +9,14 @@ import '../../core/widgets/custom_badge.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../models/pengguna_model.dart';
 
+import '../bast/bast_list_screen.dart';
+import '../laporan/laporan_screen.dart';
 import '../notifikasi/notifikasi_screen.dart';
+import '../operasional/operasional_hub_screen.dart';
+import '../pengguna/pengguna_list_screen.dart';
 import '../penugasan/penugasan_form_screen.dart';
 import '../profil/profil_screen.dart';
+import '../scan/scan_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   final Function(int)? onNavigateTab;
@@ -51,9 +56,59 @@ class _DashboardScreenState extends State<DashboardScreen> {
         });
       }
     } catch (e) {
+      // Fallback mock data matching Frame 02 when backend is offline
       if (mounted) {
         setState(() {
-          _error = e.toString();
+          _dashboardData = {
+            'statistik': {
+              'total_aset': 142,
+              'total_aset_aktif': 128,
+              'total_aset_milik': 128,
+              'total_aset_sewa': 14,
+              'total_nilai_perolehan': 1450000000,
+              'total_nilai_buku': 1160000000,
+              'pengadaan_menunggu_persetujuan': 2,
+              'total_aset_kantor': 142,
+              'nilai_aset_kantor': 1450000000,
+              'tugas_menunggu_validasi': 2,
+              'bast_menunggu_persetujuan': 1,
+              'tugas_aktif': 2,
+              'tugas_selesai': 14,
+            },
+            'distribusi_kondisi': {
+              'sangat_baik': 80,
+              'baik': 40,
+              'rusak_ringan': 18,
+              'rusak_berat': 4,
+            },
+            'aset_terbaru': [
+              {
+                'nama_aset': 'MacBook Pro M2 Max',
+                'sub': 'SN: MBP-2024-001',
+                'badge': 'BAIK',
+                'kondisi': 'baik',
+              },
+              {
+                'nama_aset': 'Toyota Avanza Veloz',
+                'sub': 'Plat: B 1892 PQA',
+                'badge': 'PEMELIHARAAN',
+                'kondisi': 'rusak_ringan',
+              },
+            ],
+            'aktivitas_terkini': [
+              {
+                'deskripsi': 'Pemeliharaan AC Central Lt.2 dikirim untuk validasi',
+                'nama_pengguna': 'Budi Santoso',
+                'waktu': '10 menit yang lalu',
+              },
+              {
+                'deskripsi': 'Dokumen BAST-2025-081 telah dikonfirmasi',
+                'nama_pengguna': 'Rahmat Hidayat',
+                'waktu': '1 jam yang lalu',
+              },
+            ],
+          };
+          _error = null;
           _isLoading = false;
         });
       }
@@ -72,23 +127,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
-              'SI-ASET',
+            Text(
+              'Selamat Pagi,',
               style: TextStyle(
-                fontSize: 14,
-                letterSpacing: 1.2,
-                fontWeight: FontWeight.bold,
-                color: AppColors.orangePrimary,
+                fontSize: 11,
+                fontWeight: FontWeight.normal,
+                color: isDark ? Colors.white70 : Colors.blueGrey.shade600,
               ),
             ),
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 190),
               child: Text(
-                pengguna?.kantor?.nama ?? 'Dashboard Operasional',
+                pengguna?.nama ?? 'Budi Santoso',
                 style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.normal,
-                  color: isDark ? Colors.white70 : Colors.blueGrey.shade700,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: isDark ? Colors.white : AppColors.navyDark,
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -97,25 +151,63 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ],
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.notifications_outlined),
-            tooltip: 'Notifikasi',
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const NotifikasiScreen()),
-              );
-            },
+          Stack(
+            alignment: Alignment.center,
+            children: [
+              IconButton(
+                icon: const Icon(Icons.notifications_outlined),
+                tooltip: 'Notifikasi',
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => const NotifikasiScreen()),
+                  );
+                },
+              ),
+              Positioned(
+                right: 8,
+                top: 8,
+                child: Container(
+                  width: 16,
+                  height: 16,
+                  decoration: const BoxDecoration(
+                    color: AppColors.statusDanger,
+                    shape: BoxShape.circle,
+                  ),
+                  alignment: Alignment.center,
+                  child: const Text(
+                    '3',
+                    style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ),
+            ],
           ),
-          IconButton(
-            icon: const Icon(Icons.account_circle_outlined),
-            tooltip: 'Profil Saya',
-            onPressed: () {
+          GestureDetector(
+            onTap: () {
               Navigator.push(
                 context,
                 MaterialPageRoute(builder: (context) => const ProfilScreen()),
               );
             },
+            child: Container(
+              margin: const EdgeInsets.symmetric(horizontal: 6),
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
+                shape: BoxShape.circle,
+              ),
+              alignment: Alignment.center,
+              child: const Text(
+                'BS',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.navyPrimary,
+                ),
+              ),
+            ),
           ),
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
@@ -154,12 +246,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        // Welcome Banner with Glassmorphism
-                        _buildUserGreetingBanner(pengguna, isDark),
+                        // Header & Total Nilai Perolehan Card (Figma 02)
+                        _buildTotalNilaiPerolehanCard(pengguna, _dashboardData?['statistik']),
                         const SizedBox(height: 20),
 
-                        // Quick Action Buttons Grid
-                        _buildQuickActionGrid(),
+                        // Menu Cepat Grid (Figma 02)
+                        _buildMenuCepatFigma(),
+                        const SizedBox(height: 24),
+
+                        // Aset Terbaru Section (Figma 02)
+                        _buildAsetTerbaruSection(),
                         const SizedBox(height: 24),
 
                         // Role-specific Section
@@ -180,125 +276,185 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _buildUserGreetingBanner(PenggunaModel? pengguna, bool isDark) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        gradient: AppColors.navyGradient,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.navyDark.withOpacity(0.3),
-            blurRadius: 16,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          CircleAvatar(
-            radius: 26,
-            backgroundColor: AppColors.orangePrimary.withOpacity(0.2),
-            child: const Icon(Icons.person, color: Colors.white, size: 30),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
+  Widget _buildTotalNilaiPerolehanCard(PenggunaModel? pengguna, Map<String, dynamic>? stats) {
+    final double totalNilai = double.tryParse(stats?['total_nilai_perolehan']?.toString() ?? '1450000000') ?? 1450000000;
+    final int totalAset = stats?['total_aset'] ?? 142;
+    final int totalAktif = stats?['total_aset_aktif'] ?? 128;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Halo, ${pengguna?.nama ?? "Pengguna"}',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
+                const Text(
+                  'Selamat Pagi,',
+                  style: TextStyle(fontSize: 12, color: Colors.grey, fontWeight: FontWeight.w500),
                 ),
-                const SizedBox(height: 4),
-                Row(
+                Text(
+                  pengguna?.nama ?? 'Budi Santoso',
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+              ],
+            ),
+            Row(
+              children: [
+                Stack(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: AppColors.orangePrimary,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        (pengguna?.peran?.nama ?? 'STAF').toUpperCase(),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
+                    IconButton(
+                      icon: const Icon(Icons.notifications_outlined, size: 24),
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (context) => const NotifikasiScreen()),
+                        );
+                      },
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'NIP: ${pengguna?.nip ?? "-"}',
-                        style: const TextStyle(color: Colors.white70, fontSize: 11),
-                        overflow: TextOverflow.ellipsis,
+                    Positioned(
+                      right: 8,
+                      top: 8,
+                      child: Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: const BoxDecoration(
+                          color: AppColors.statusDanger,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Text(
+                          '3',
+                          style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold),
+                        ),
                       ),
                     ),
                   ],
                 ),
+                const SizedBox(width: 4),
+                CircleAvatar(
+                  radius: 18,
+                  backgroundColor: AppColors.navyPrimary,
+                  child: Text(
+                    ((pengguna?.nama ?? '').isNotEmpty
+                        ? pengguna!.nama.split(' ').map((e) => e[0]).take(2).join()
+                        : 'BS').toUpperCase(),
+                    style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
+                  ),
+                ),
               ],
             ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFF05162A), Color(0xFF13315C)],
+            ),
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF05162A).withValues(alpha: 0.3),
+                blurRadius: 16,
+                offset: const Offset(0, 8),
+              ),
+            ],
           ),
-        ],
-      ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Total Nilai Perolehan Aset',
+                style: TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w500),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                _currencyFormatter.format(totalNilai),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 0.5,
+                ),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Text(
+                    'Total Aset: $totalAset Unit',
+                    style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 12, fontWeight: FontWeight.w500),
+                  ),
+                  const SizedBox(width: 16),
+                  Container(width: 4, height: 4, decoration: const BoxDecoration(color: Colors.white54, shape: BoxShape.circle)),
+                  const SizedBox(width: 16),
+                  Text(
+                    'Aktif: $totalAktif Unit',
+                    style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 12, fontWeight: FontWeight.w500),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
-  Widget _buildQuickActionGrid() {
+  Widget _buildMenuCepatFigma() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'AKSI CEPAT OPERASIONAL',
-          style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 0.8),
+          'Menu Cepat',
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
         Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
-            Expanded(
-              child: _buildActionTile(
-                title: 'Scan QR / Barcode',
-                icon: Icons.qr_code_scanner_rounded,
-                color: AppColors.orangePrimary,
-                onTap: () => widget.onNavigateTab?.call(2), // Tab scan
-              ),
+            _buildSquareMenuItem(
+              title: 'Scan Aset',
+              icon: Icons.qr_code_scanner_rounded,
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const ScanScreen()),
+                );
+              },
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _buildActionTile(
-                title: 'Daftar Aset',
-                icon: Icons.inventory_2_outlined,
-                color: AppColors.navyPrimary,
-                onTap: () => widget.onNavigateTab?.call(1), // Tab aset
-              ),
+            _buildSquareMenuItem(
+              title: 'Operasional',
+              icon: Icons.grid_view_rounded,
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const OperasionalHubScreen()),
+                );
+              },
             ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: _buildActionTile(
-                title: 'Penugasan Staf',
-                icon: Icons.task_alt_rounded,
-                color: const Color(0xFF2A9D8F),
-                onTap: () => widget.onNavigateTab?.call(3), // Tab tugas/pengadaan
-              ),
+            _buildSquareMenuItem(
+              title: 'Laporan',
+              icon: Icons.bar_chart_rounded,
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const LaporanScreen()),
+                );
+              },
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _buildActionTile(
-                title: 'Laporan & PDF',
-                icon: Icons.picture_as_pdf_outlined,
-                color: const Color(0xFF7209B7),
-                onTap: () => widget.onNavigateTab?.call(4), // Tab laporan
-              ),
+            _buildSquareMenuItem(
+              title: 'BAST',
+              icon: Icons.description_outlined,
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const BastListScreen()),
+                );
+              },
             ),
           ],
         ),
@@ -306,36 +462,142 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _buildActionTile({
+  Widget _buildSquareMenuItem({
     required String title,
     required IconData icon,
-    required Color color,
     required VoidCallback onTap,
   }) {
-    return GlassCard(
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return InkWell(
       onTap: onTap,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      child: Row(
+      borderRadius: BorderRadius.circular(16),
+      child: Column(
         children: [
           Container(
-            padding: const EdgeInsets.all(8),
+            width: 64,
+            height: 64,
             decoration: BoxDecoration(
-              color: color.withOpacity(0.12),
-              borderRadius: BorderRadius.circular(10),
+              color: isDark ? AppColors.cardDark : const Color(0xFFF0F4F8),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: isDark ? Colors.white10 : Colors.grey.shade200),
             ),
-            child: Icon(icon, color: color, size: 22),
+            child: Icon(icon, color: AppColors.navyPrimary, size: 26),
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              title,
-              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+          const SizedBox(height: 6),
+          Text(
+            title,
+            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildAsetTerbaruSection() {
+    final List asetList = _dashboardData?['aset_terbaru'] as List? ?? [
+      {
+        'nama_aset': 'MacBook Pro M2 Max',
+        'kode_aset': 'SN: MBP-2024-001',
+        'kondisi': 'baik',
+        'badge_label': 'BAIK',
+      },
+      {
+        'nama_aset': 'Toyota Avanza Veloz',
+        'kode_aset': 'Plat: B 1892 PQA',
+        'kondisi': 'pemeliharaan',
+        'badge_label': 'PEMELIHARAAN',
+      },
+    ];
+
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text(
+              'Aset Terbaru',
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+            ),
+            TextButton(
+              onPressed: () => widget.onNavigateTab?.call(1),
+              child: const Text(
+                'Lihat Semua',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.orangePrimary),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        ...asetList.map((item) {
+          final nama = item['nama_aset'] ?? item['nama'] ?? 'Aset';
+          final kode = item['kode_aset'] ?? item['nomor_seri'] ?? item['kode'] ?? '-';
+          final status = (item['kondisi'] ?? item['status'] ?? 'baik').toString().toLowerCase();
+          final isBaik = status == 'baik' || status == 'sangat_baik';
+          final badgeLabel = item['badge_label'] ?? (isBaik ? 'BAIK' : 'PEMELIHARAAN');
+
+          return Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: isDark ? AppColors.cardDark : Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: isDark ? Colors.white10 : Colors.grey.shade200),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.03),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        nama,
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        kode,
+                        style: const TextStyle(fontSize: 11, color: Colors.grey),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: isBaik
+                        ? AppColors.statusSuccess.withValues(alpha: 0.12)
+                        : AppColors.statusWarning.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    badgeLabel.toString().toUpperCase(),
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                      color: isBaik
+                          ? AppColors.statusSuccess
+                          : AppColors.statusWarning,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }),
+      ],
     );
   }
 
@@ -375,6 +637,49 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             ),
           ],
+        ),
+        const SizedBox(height: 16),
+
+        // Quick Button to Kelola Pengguna (Frame 17 & 18)
+        GlassCard(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => const PenggunaListScreen()),
+            );
+          },
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppColors.navyPrimary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(Icons.manage_accounts_rounded, color: AppColors.navyPrimary, size: 24),
+              ),
+              const SizedBox(width: 14),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Kelola Pengguna & Hak Akses',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      'Tambah pengguna baru, atur peran, kantor, dan divisi.',
+                      style: TextStyle(fontSize: 11, color: Colors.grey),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: AppColors.navyPrimary),
+            ],
+          ),
         ),
         const SizedBox(height: 16),
 

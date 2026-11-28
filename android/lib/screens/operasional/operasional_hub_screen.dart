@@ -1,58 +1,131 @@
 import 'package:flutter/material.dart';
 import '../../core/constants/colors.dart';
+import '../../core/widgets/glass_card.dart';
 import '../bast/bast_list_screen.dart';
+import '../laporan/laporan_screen.dart';
 import '../pengadaan/pengadaan_list_screen.dart';
 import '../penugasan/penugasan_list_screen.dart';
 
-class OperasionalHubScreen extends StatefulWidget {
+class OperasionalHubScreen extends StatelessWidget {
   final int initialSubTab;
   const OperasionalHubScreen({super.key, this.initialSubTab = 0});
 
   @override
-  State<OperasionalHubScreen> createState() => _OperasionalHubScreenState();
-}
-
-class _OperasionalHubScreenState extends State<OperasionalHubScreen> with SingleTickerProviderStateMixin {
-  late TabController _tabController;
-
-  @override
-  void initState() {
-    super.initState();
-    _tabController = TabController(length: 3, vsync: this, initialIndex: widget.initialSubTab);
-  }
-
-  @override
-  void dispose() {
-    _tabController.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Operasional & Dokumen'),
-        bottom: TabBar(
-          controller: _tabController,
-          indicatorColor: AppColors.orangePrimary,
-          labelColor: AppColors.orangePrimary,
-          unselectedLabelColor: isDark ? Colors.white60 : Colors.black54,
-          isScrollable: false,
-          tabs: const [
-            Tab(icon: Icon(Icons.task_alt_rounded, size: 20), text: 'Penugasan'),
-            Tab(icon: Icon(Icons.shopping_bag_outlined, size: 20), text: 'Pengadaan'),
-            Tab(icon: Icon(Icons.description_outlined, size: 20), text: 'BAST'),
+        title: const Text('Operasional Hub'),
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // 2x2 Grid matching Frame 11 (Pengadaan, Perawatan, BAST, Laporan)
+            Row(
+              children: [
+                Expanded(
+                  child: _buildHubCard(
+                    context,
+                    title: 'Pengadaan',
+                    emoji: '📦',
+                    icon: Icons.inventory_2_outlined,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (context) => const PengadaanListScreen()),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: _buildHubCard(
+                    context,
+                    title: 'Perawatan',
+                    emoji: '🔧',
+                    icon: Icons.build_outlined,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (context) => const PenugasanListScreen()),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(width: 14, height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: _buildHubCard(
+                    context,
+                    title: 'BAST',
+                    emoji: '📜',
+                    icon: Icons.description_outlined,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (context) => const BastListScreen()),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: _buildHubCard(
+                    context,
+                    title: 'Laporan',
+                    emoji: '📊',
+                    icon: Icons.analytics_outlined,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (context) => const LaporanScreen()),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
           ],
         ),
       ),
-      body: TabBarView(
-        controller: _tabController,
-        children: const [
-          PenugasanListScreen(),
-          PengadaanListScreen(),
-          BastListScreen(),
+    );
+  }
+
+  Widget _buildHubCard(
+    BuildContext context, {
+    required String title,
+    required String emoji,
+    required IconData icon,
+    required VoidCallback onTap,
+  }) {
+    return GlassCard(
+      onTap: onTap,
+      padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: AppColors.navyPrimary.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            alignment: Alignment.center,
+            child: Icon(icon, color: AppColors.navyPrimary, size: 26),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            title,
+            style: const TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 14,
+            ),
+          ),
         ],
       ),
     );

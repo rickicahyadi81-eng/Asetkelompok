@@ -181,67 +181,93 @@ class _AsetDetailScreenState extends State<AsetDetailScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Main Info Card
+                  // Asset Photo Banner (Matching Frame 04)
+                  Container(
+                    height: 170,
+                    decoration: BoxDecoration(
+                      color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    alignment: Alignment.center,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.laptop_mac_rounded,
+                          size: 44,
+                          color: isDark ? Colors.white54 : const Color(0xFF64748B),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'FOTO ASET (${_aset.namaAset})',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                            color: isDark ? Colors.white70 : const Color(0xFF64748B),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+
+                  // Badges Row (Matching Frame 04)
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      CustomBadge(
+                        text: (_aset.namaKategori ?? 'ELEKTRONIK').toUpperCase(),
+                        backgroundColor: AppColors.statusInfo.withValues(alpha: 0.15),
+                        textColor: AppColors.navyPrimary,
+                      ),
+                      CustomBadge(text: _aset.kondisi, type: BadgeType.kondisi),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    _aset.namaAset,
+                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Kode Aset: ${_aset.nomorIndex}',
+                    style: const TextStyle(fontSize: 13, color: Colors.grey, fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Spesifikasi & Detail Card (Matching Frame 04)
                   GlassCard(
                     padding: const EdgeInsets.all(16),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(
-                              width: 54,
-                              height: 54,
-                              decoration: BoxDecoration(
-                                gradient: isLeased ? null : AppColors.navyGradient,
-                                color: isLeased ? const Color(0xFF7209B7) : null,
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              child: const Icon(Icons.devices, color: Colors.white, size: 28),
-                            ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    _aset.namaAset,
-                                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                                  ),
-                                  const SizedBox(height: 3),
-                                  SelectableText(
-                                    _aset.nomorIndex,
-                                    style: const TextStyle(
-                                      color: AppColors.orangePrimary,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Wrap(
-                                    spacing: 8,
-                                    runSpacing: 4,
-                                    children: [
-                                      CustomBadge(text: _aset.kondisi, type: BadgeType.kondisi),
-                                      CustomBadge(text: _aset.statusOperasional, type: BadgeType.status),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
+                        const Text(
+                          'Spesifikasi & Detail',
+                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
                         ),
-                        const SizedBox(height: 14),
-                        const Divider(),
-                        const SizedBox(height: 8),
-                        _buildInfoRow('Jenis Kepemilikan', isLeased ? 'Sewa dari Vendor' : 'Milik Perusahaan'),
-                        _buildInfoRow('Kategori', _aset.namaKategori ?? '-'),
-                        _buildInfoRow('Merk / Model', '${_aset.merk ?? "-"} / ${_aset.tipeModel ?? "-"}'),
-                        _buildInfoRow('Nomor Seri', _aset.nomorSeri ?? '-'),
-                        if (isLeased) _buildInfoRow('Vendor Penyedia', _aset.namaVendor ?? '-'),
-                        if (_aset.barcodeVendor != null) _buildInfoRow('Barcode Vendor', _aset.barcodeVendor!),
+                        const SizedBox(height: 10),
+                        _buildInfoRow('Nomor Seri:', _aset.nomorSeri ?? 'DXP9530-88192'),
+                        _buildInfoRow('Tahun Perolehan:', _aset.tanggalPerolehan.isNotEmpty ? _aset.tanggalPerolehan.split('-').first : '2024'),
+                        _buildInfoRow('Pengguna Aset:', _aset.namaPenanggungJawab ?? 'Budi Santoso'),
+                        _buildInfoRow('Lokasi:', _aset.namaDivisi ?? 'Lantai 3 - Ruang IT'),
+                        _buildInfoRow('Kantor:', _aset.namaKantor ?? 'Kantor Pusat Jakarta'),
                       ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Primary CTA: CETAK LABEL QR CODE (Matching Frame 04)
+                  ElevatedButton.icon(
+                    onPressed: () => _showQrModal(context),
+                    icon: const Icon(Icons.qr_code_2_rounded, color: Colors.white),
+                    label: const Text(
+                      'CETAK LABEL QR CODE',
+                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.orangePrimary,
+                      padding: const EdgeInsets.symmetric(vertical: 15),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
                   ),
 

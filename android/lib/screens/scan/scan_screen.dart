@@ -294,10 +294,10 @@ class _ScanScreenState extends State<ScanScreen> {
             right: 20,
             child: ElevatedButton.icon(
               onPressed: _showManualInputDialog,
-              icon: const Icon(Icons.edit_note_rounded, color: Colors.white),
-              label: const Text('Input Nomor Index / Barcode Manual', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+              icon: const Icon(Icons.keyboard_outlined, color: Colors.white),
+              label: const Text('INPUT KODE MANUAL', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, letterSpacing: 0.8)),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.navyPrimary,
+                backgroundColor: AppColors.orangePrimary,
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 elevation: 4,

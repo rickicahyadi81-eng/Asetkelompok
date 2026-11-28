@@ -13,7 +13,7 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final TextEditingController _identitasController = TextEditingController(text: 'admin@siaset.com');
+  final TextEditingController _identitasController = TextEditingController(text: 'budi.santoso@siaset.go.id');
   final TextEditingController _kataSandiController = TextEditingController(text: 'password123');
   bool _obscurePassword = true;
 
@@ -130,32 +130,44 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    // Header Logo & Branding
+                    // Header Logo & Branding (Rounded Square matching Frame 01)
                     Container(
-                      padding: const EdgeInsets.all(16),
+                      width: 68,
+                      height: 68,
                       decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: AppColors.navyPrimary.withOpacity(0.12),
-                        border: Border.all(color: AppColors.orangePrimary.withOpacity(0.4), width: 2),
-                      ),
-                      child: const Icon(
-                        Icons.account_balance_wallet_rounded,
-                        size: 48,
+                        borderRadius: BorderRadius.circular(18),
                         color: AppColors.orangePrimary,
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x33FF7A00),
+                            blurRadius: 16,
+                            offset: Offset(0, 6),
+                          ),
+                        ],
+                      ),
+                      alignment: Alignment.center,
+                      child: const Text(
+                        'SA',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 26,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'SI-ASET',
+                      'SI-ASET Mobile',
                       style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                            letterSpacing: 1.5,
-                            fontWeight: FontWeight.w900,
+                            letterSpacing: 0.5,
+                            fontWeight: FontWeight.bold,
                             color: isDark ? Colors.white : AppColors.navyDark,
                           ),
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Sistem Informasi Manajemen Aset Perusahaan',
+                      'Sistem Informasi Manajemen Aset Terpadu',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 13,
@@ -269,8 +281,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                       children: [
                                         Flexible(
                                           child: Text(
-                                            'Masuk Sekarang',
-                                            style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold),
+                                            'MASUK SEKARANG',
+                                            style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold, letterSpacing: 0.8),
                                             overflow: TextOverflow.ellipsis,
                                           ),
                                         ),

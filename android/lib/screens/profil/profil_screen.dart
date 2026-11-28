@@ -113,12 +113,17 @@ class ProfilScreen extends StatelessWidget {
                 children: [
                   CircleAvatar(
                     radius: 36,
-                    backgroundColor: AppColors.orangePrimary.withOpacity(0.2),
-                    child: const Icon(Icons.person, size: 44, color: Colors.white),
+                    backgroundColor: AppColors.navyDark,
+                    child: Text(
+                      ((pengguna?.nama ?? '').isNotEmpty
+                          ? pengguna!.nama.split(' ').map((e) => e[0]).take(2).join()
+                          : 'BS').toUpperCase(),
+                      style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold),
+                    ),
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    pengguna?.nama ?? 'Nama Pengguna',
+                    pengguna?.nama ?? 'Budi Santoso',
                     style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 4),

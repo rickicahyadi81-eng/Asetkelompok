@@ -7,6 +7,7 @@ import '../../core/services/api_service.dart';
 import '../../core/widgets/custom_badge.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../models/penugasan_model.dart';
+import 'penugasan_pelaksanaan_screen.dart';
 
 class PenugasanDetailScreen extends StatefulWidget {
   final PenugasanModel task;
@@ -354,6 +355,50 @@ class _PenugasanDetailScreenState extends State<PenugasanDetailScreen> {
 
                   const SizedBox(height: 16),
 
+                  // Foto Bukti Sebelum & Sesudah (Matching Frame 07)
+                  GlassCard(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Foto Bukti Sebelum & Sesudah',
+                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                            ),
+                            Text(
+                              '3 Foto',
+                              style: TextStyle(fontSize: 11, color: Colors.grey),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: List.generate(
+                            3,
+                            (index) => Expanded(
+                              child: Container(
+                                height: 70,
+                                margin: EdgeInsets.only(right: index < 2 ? 8 : 0),
+                                decoration: BoxDecoration(
+                                  color: Colors.blueGrey.withValues(alpha: 0.1),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: const Center(
+                                  child: Icon(Icons.image_outlined, color: Colors.blueGrey),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 16),
+
                   // Target Asset List
                   const Text('DAFTAR ASET TERKAIT TUGAS', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, letterSpacing: 0.8)),
                   const SizedBox(height: 8),
@@ -397,7 +442,27 @@ class _PenugasanDetailScreenState extends State<PenugasanDetailScreen> {
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         ),
                       ),
-                    if (_task.statusPenugasan == 'dikerjakan')
+                    if (_task.statusPenugasan == 'dikerjakan') ...[
+                      ElevatedButton.icon(
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => PenugasanPelaksanaanScreen(task: _task),
+                            ),
+                          ).then((val) {
+                            if (val == true) _loadDetail();
+                          });
+                        },
+                        icon: const Icon(Icons.playlist_add_check_rounded, color: Colors.white),
+                        label: const Text('Buka Checklist Pelaksanaan Tugas', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.orangePrimary,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
                       ElevatedButton.icon(
                         onPressed: _showSubmitCompletionDialog,
                         icon: const Icon(Icons.check_circle_outline, color: Colors.white),
@@ -408,6 +473,7 @@ class _PenugasanDetailScreenState extends State<PenugasanDetailScreen> {
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         ),
                       ),
+                    ],
                   ],
 
                   // ACTION BUTTONS FOR MANAJER (VALIDATION)
