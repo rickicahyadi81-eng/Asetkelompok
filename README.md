@@ -1,59 +1,160 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# SI-ASET — Sistem Informasi Manajemen Aset Perusahaan (Mobile Flutter & RESTful API Laravel 12)
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Repositori resmi pengembangan aplikasi **SI-ASET (Sistem Informasi Manajemen Aset Perusahaan)** berbasis **Android Flutter** dan **RESTful API Laravel 12** untuk Mata Kuliah **CIE511 Pemrograman Mobile** — Program Studi Teknik Informatika, Fakultas Ilmu Komputer, **Universitas Esa Unggul**.
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## 👥 Tim Pengembang (Kelompok 1)
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- **Dosen Pengampu:** Ir. Sawali Wahyu, S.Kom., M.Kom.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+| NIM | Nama Mahasiswa | Peran dalam Kelompok |
+| :---: | :--- | :--- |
+| **20240801334** | Abuzar Ghiffari | Ketua Kelompok |
+| **20240801310** | Aisyah Nabila Miftakhul Jannah | Anggota |
+| **20240801313** | Ricki Cahyadi | Anggota |
+| **20240801328** | Wilbert Christopher | Anggota |
+| **20240801321** | Steveen | Anggota |
+| **20240801343** | Ignatius Stefan Bryan B | Anggota |
 
-## Learning Laravel
+---
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+## 📌 Deskripsi Singkat Proyek
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+**SI-ASET** dirancang untuk mendigitalisasi seluruh siklus hidup pengelolaan aset fisik perusahaan lintas kantor cabang dan divisi, mulai dari pengajuan pengadaan, pencatatan inventarisasi & pelabelan QR Code/Barcode, penerbitan Surat Perintah Kerja (SPK) pemeliharaan dan stock opname lapangan, penandatanganan elektronik Berita Acara Serah Terima (BAST) ber-hash SHA-256, hingga perhitungan penyusutan nilai buku (depresiasi) otomatis.
 
-## Laravel Sponsors
+Sistem mendukung **4 peran pengguna (Role-Based Access Control)**:
+1. **Admin:** Mengelola master data pengguna, hak akses peran, kantor cabang, divisi, kategori, dan vendor.
+2. **Kepala Kantor:** Memeriksa dan memutuskan persetujuan usulan pengadaan barang dengan anggaran kantor setempat.
+3. **Manajer Operasional:** Menerbitkan SPK penugasan kepada staf teknisi, memvalidasi hasil pekerjaan & foto bukti lapangan, serta mengesahkan dokumen BAST.
+4. **Staf Teknisi:** Memindai QR Code/Barcode fisik aset di lapangan, mengisi checklist pemeriksaan kondisi, dan mengunggah foto bukti sebelum/sesudah pekerjaan.
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+---
 
-### Premium Partners
+## 🏗️ Arsitektur & Teknologi yang Digunakan
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+### 1. Mobile Frontend (`android/`)
+- **Framework & SDK:** Flutter (Dart SDK `^3.13.5`) — Material Design 3
+- **Pola Arsitektur:** Layered Clean Architecture & Model-View-ViewModel (MVVM) dengan `provider`
+- **Sistem Desain (Design Tokens):**
+  - **Tipografi:** `Plus Jakarta Sans` (`google_fonts`)
+  - **Palet Warna:** Corporate Navy Blue (`#0B2545`, `#13315C`) & Vibrant Orange (`#FF7A00`) dengan dukungan **Light Mode & Dark Mode**
+- **Pustaka Utama:**
+  - `provider` — State management reaktif (`AuthProvider`, `ThemeProvider`)
+  - `http` & `http_parser` — Klien RESTful API Singleton dengan Bearer Token & multipart upload
+  - `mobile_scanner` — Pemindaian kamera QR Code & Barcode dengan kontrol lampu senter (torch)
+  - `qr_flutter` — Generator label QR Code resmi aset
+  - `pdf` & `printing` — Pratinjau dan pencetakan dokumen PDF BAST & laporan eksekutif
+  - `shared_preferences` — Persistensi token sesi lokal dan preferensi tema
 
-## Contributing
+### 2. Backend RESTful API (`app/`, `routes/api.php`, `database/`)
+- **Framework:** Laravel 12 (PHP `^8.2`)
+- **Autentikasi & Keamanan:** Laravel Sanctum (Bearer Token) & RBAC Middleware (`peran:admin,manajer,kepala_kantor,staf`)
+- **Basis Data:** MySQL / MariaDB (35 tabel relasional dalam bentuk normal ketiga / 3NF)
+- **Dokumen & Audit:** Pembuatan PDF dengan `barryvdh/laravel-dompdf`, penomoran dokumen atomik anti-duplikasi (`lockForUpdate`), dan pencatatan jejak audit (`AuditLogService`).
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+---
 
-## Code of Conduct
+## 📱 Daftar 18 Layar Frontend Mobile Flutter (`android/lib/screens/`)
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Seluruh 18 layar hasil perancangan UI/UX Figma telah diimplementasikan 100% ke dalam widget Flutter:
 
-## Security Vulnerabilities
+| No | Nama Layar | Berkas Implementasi (`android/lib/screens/`) | Kelas Widget |
+| :-: | :--- | :--- | :--- |
+| 01 | Login Screen | `auth/login_screen.dart` | `LoginScreen` |
+| 02 | Main Dashboard (Beranda) | `dashboard/dashboard_screen.dart` | `DashboardScreen` |
+| 03 | Daftar Aset Terdaftar | `aset/aset_list_screen.dart` | `AsetListScreen` |
+| 04 | Detail Aset & Cetak QR | `aset/aset_detail_screen.dart` | `AsetDetailScreen` |
+| 05 | Persetujuan Pengadaan | `pengadaan/pengadaan_list_screen.dart` | `PengadaanListScreen` |
+| 06 | Daftar Penugasan & Perawatan | `penugasan/penugasan_list_screen.dart` | `PenugasanListScreen` |
+| 07 | Detail & Validasi Tugas Manajer | `penugasan/penugasan_detail_screen.dart` | `PenugasanDetailScreen` |
+| 08 | Form Buat Penugasan Baru (SPK) | `penugasan/penugasan_form_screen.dart` | `PenugasanFormScreen` |
+| 09 | Daftar Berita Acara (BAST) | `bast/bast_list_screen.dart` | `BastListScreen` |
+| 10 | Detail BAST & Kanvas Tanda Tangan | `bast/bast_detail_screen.dart` | `BastDetailScreen` |
+| 11 | Operasional Hub (Grid 2x2) | `operasional/operasional_hub_screen.dart` | `OperasionalHubScreen` |
+| 12 | Laporan, Analitik & Penyusutan | `laporan/laporan_screen.dart` | `LaporanScreen` |
+| 13 | Pusat Pemberitahuan (Notifikasi) | `notifikasi/notifikasi_screen.dart` | `NotifikasiScreen` |
+| 14 | Scan QR Code & Toggle Senter | `scan/scan_screen.dart` | `ScanScreen` |
+| 15 | Profil Pengguna & Mode Gelap | `profil/profil_screen.dart` | `ProfilScreen` |
+| 16 | Pelaksanaan Tugas & Checklist Staf | `penugasan/penugasan_pelaksanaan_screen.dart` | `PenugasanPelaksanaanScreen` |
+| 17 | Kelola Pengguna (Admin) | `pengguna/pengguna_list_screen.dart` | `PenggunaListScreen` |
+| 18 | Form Tambah Pengguna Baru | `pengguna/pengguna_form_screen.dart` | `PenggunaFormScreen` |
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+---
 
-## License
+## 📂 Struktur Direktori Utama
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```text
+asetkelompok/
+├── app/
+│   ├── Http/Controllers/Api/       # 13 Controller RESTful API v1 Laravel
+│   ├── Models/                     # Model Eloquent 35 tabel basis data
+│   └── Services/                   # Layanan penomoran dokumen, depresiasi, & audit log
+├── database/
+│   ├── migrations/                 # Skema migrasi 35 tabel 3NF
+│   └── seeders/                    # Data awal peran, pengguna demo, kantor, & aset
+├── routes/
+│   └── api.php                     # Definisi endpoint RESTful API (/api/v1/...)
+└── android/                        # Proyek Aplikasi Mobile Flutter
+    ├── figma_export/
+    │   └── ui_bundle.html          # Bundel HTML 18 Frame Desain UI Figma (390x844)
+    └── lib/
+        ├── main.dart               # Entry point utama aplikasi mobile SI-ASET
+        ├── figma_ui_exporter.dart  # Galeri showcase interaktif 18 layar UI
+        ├── core/                   # Constants (AppColors, ApiEndpoints), Theme, Providers, Widgets
+        ├── models/                 # Kelas serialisasi model Dart
+        └── screens/                # Implementasi 18 layar frontend Flutter
+```
+
+---
+
+## 🚀 Panduan Instalasi & Menjalankan Proyek
+
+### A. Menjalankan Backend RESTful API (Laravel 12)
+```bash
+# 1. Masuk ke direktori root proyek
+cd asetkelompok
+
+# 2. Instal dependensi PHP
+composer install
+
+# 3. Salin konfigurasi environment & buat app key
+cp .env.example .env
+php artisan key:generate
+
+# 4. Jalankan migrasi dan seeder data awal
+php artisan migrate --seed
+
+# 5. Jalankan server lokal Laravel pada port 8000
+php artisan serve --host=0.0.0.0 --port=8000
+```
+
+### B. Menjalankan Aplikasi Mobile (Flutter)
+```bash
+# 1. Masuk ke direktori aplikasi Flutter
+cd android
+
+# 2. Unduh seluruh paket dependensi
+flutter pub get
+
+# 3. Jalankan aplikasi utama
+flutter run
+
+# Atau jalankan galeri pratinjau seluruh 18 layar UI secara langsung:
+flutter run -t lib/figma_ui_exporter.dart
+```
+
+---
+
+## 🔄 Sinkronisasi Repositori (Git Workflow Tim)
+
+- **Menarik perubahan terbaru dari GitHub ke lokal:**
+  ```bash
+  git pull origin main
+  ```
+- **Mengunggah perubahan baru ke GitHub:**
+  ```bash
+  git add .
+  git commit -m "Deskripsi perubahan"
+  git push origin main
+  ```
