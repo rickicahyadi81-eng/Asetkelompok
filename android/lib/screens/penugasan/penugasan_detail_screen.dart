@@ -50,7 +50,7 @@ class _PenugasanDetailScreenState extends State<PenugasanDetailScreen> {
     setState(() => _isLoading = true);
     try {
       await _apiService.post(ApiEndpoints.penugasanKerjakan(_task.id), {
-        'status_penugasan': 'dikerjakan',
+        'catatan_pelaksanaan': 'Tugas mulai dikerjakan oleh staf pelaksana.',
       });
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -214,8 +214,10 @@ class _PenugasanDetailScreenState extends State<PenugasanDetailScreen> {
                 await _apiService.post(
                   ApiEndpoints.penugasanValidasi(_task.id),
                   {
-                    'disetujui': disetujui,
-                    'alasan_revisi': alasanController.text,
+                    'keputusan': disetujui ? 'setujui' : 'revisi',
+                    'catatan': alasanController.text.trim().isEmpty
+                        ? (disetujui ? null : 'Perlu perbaikan.')
+                        : alasanController.text.trim(),
                   },
                 );
                 if (mounted) {
@@ -431,7 +433,7 @@ class _PenugasanDetailScreenState extends State<PenugasanDetailScreen> {
 
                   // ACTION BUTTONS FOR STAF
                   if (isStaf) ...[
-                    if (_task.statusPenugasan == 'diberikan' || _task.statusPenugasan == 'perlu_revisi')
+                    if (_task.statusPenugasan == 'diberikan' || _task.statusPenugasan == 'revisi')
                       ElevatedButton.icon(
                         onPressed: _submitKerjakan,
                         icon: const Icon(Icons.play_arrow_rounded, color: Colors.white),
@@ -442,7 +444,7 @@ class _PenugasanDetailScreenState extends State<PenugasanDetailScreen> {
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         ),
                       ),
-                    if (_task.statusPenugasan == 'dikerjakan') ...[
+                    if (_task.statusPenugasan == 'sedang_dikerjakan') ...[
                       ElevatedButton.icon(
                         onPressed: () {
                           Navigator.push(

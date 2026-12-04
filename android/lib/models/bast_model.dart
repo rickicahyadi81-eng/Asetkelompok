@@ -9,6 +9,8 @@ class BastModel {
   final String? namaPenerima;
   final String? namaManajer;
   final String? namaKantor;
+  final int? pihakPenyerahId;
+  final int? pihakPenerimaId;
 
   BastModel({
     required this.id,
@@ -21,6 +23,8 @@ class BastModel {
     this.namaPenerima,
     this.namaManajer,
     this.namaKantor,
+    this.pihakPenyerahId,
+    this.pihakPenerimaId,
   });
 
   factory BastModel.fromJson(Map<String, dynamic> json) {
@@ -35,6 +39,8 @@ class BastModel {
       namaPenerima: json['pihak_penerima'] != null ? json['pihak_penerima']['nama'] : null,
       namaManajer: json['disetujui_manajer'] != null ? json['disetujui_manajer']['nama'] : null,
       namaKantor: json['kantor'] != null ? json['kantor']['nama_kantor'] : null,
+      pihakPenyerahId: int.tryParse('${json['pihak_penyerah_id'] ?? ''}'),
+      pihakPenerimaId: int.tryParse('${json['pihak_penerima_id'] ?? ''}'),
     );
   }
 }

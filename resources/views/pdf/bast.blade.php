@@ -224,8 +224,8 @@
                 @php
                     $ttdPenyerah = $bast->tandaTangan->where('peran_penanda_tangan', 'penyerah')->first();
                 @endphp
-                @if($ttdPenyerah && $ttdPenyerah->file_tanda_tangan)
-                    <img src="{{ $ttdPenyerah->file_tanda_tangan }}" style="max-height: 55px; max-width: 140px;">
+                @if($ttdPenyerah && $ttdPenyerah->gambar_data_uri)
+                    <img src="{{ $ttdPenyerah->gambar_data_uri }}" style="max-height: 55px; max-width: 140px;">
                 @endif
             </div>
             <div class="sig-name">{{ $bast->pihakPenyerah->nama ?? '-' }}</div>
@@ -237,8 +237,8 @@
                 @php
                     $ttdPenerima = $bast->tandaTangan->where('peran_penanda_tangan', 'penerima')->first();
                 @endphp
-                @if($ttdPenerima && $ttdPenerima->file_tanda_tangan)
-                    <img src="{{ $ttdPenerima->file_tanda_tangan }}" style="max-height: 55px; max-width: 140px;">
+                @if($ttdPenerima && $ttdPenerima->gambar_data_uri)
+                    <img src="{{ $ttdPenerima->gambar_data_uri }}" style="max-height: 55px; max-width: 140px;">
                 @endif
             </div>
             <div class="sig-name">{{ $bast->pihakPenerima->nama ?? '-' }}</div>

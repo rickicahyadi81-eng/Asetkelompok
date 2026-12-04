@@ -72,6 +72,7 @@ class CustomBadge extends StatelessWidget {
     switch (status.toLowerCase()) {
       case 'aktif':
       case 'selesai':
+      case 'selesai_disahkan':
       case 'disetujui':
       case 'terverifikasi':
       case 'final':
@@ -81,6 +82,9 @@ class CustomBadge extends StatelessWidget {
       case 'dikerjakan':
       case 'menunggu_validasi':
       case 'menunggu_persetujuan':
+      case 'menunggu_persetujuan_kepala_kantor':
+      case 'menunggu_persetujuan_manajer':
+      case 'menunggu_tanda_tangan':
       case 'diberikan':
         return (bg: const Color(0xFFFFF0B3), fg: const Color(0xFF8F4D00));
       case 'revisi':
