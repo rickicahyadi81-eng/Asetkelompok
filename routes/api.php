@@ -34,6 +34,7 @@ Route::prefix('v1')->group(function () {
 
     // === AUTENTIKASI PUBLIK ===
     Route::post('/auth/login', [AuthController::class, 'login']);
+    Route::post('/auth/firebase-sync', [AuthController::class, 'firebaseSync']);
 
     // === ROUTE TERPROTEKSI TOKEN SANCTUM ===
     Route::middleware('auth:sanctum')->group(function () {

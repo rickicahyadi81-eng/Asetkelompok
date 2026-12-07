@@ -1,7 +1,10 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../core/constants/api_endpoints.dart';
 import '../../core/constants/colors.dart';
 import '../../core/services/api_service.dart';
+import '../../core/services/firebase_service.dart';
 import '../../core/widgets/custom_badge.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../models/penugasan_model.dart';
@@ -17,8 +20,11 @@ class PenugasanPelaksanaanScreen extends StatefulWidget {
 
 class _PenugasanPelaksanaanScreenState extends State<PenugasanPelaksanaanScreen> {
   final ApiService _apiService = ApiService();
+  final FirebaseService _firebaseService = FirebaseService();
+  final ImagePicker _imagePicker = ImagePicker();
   final TextEditingController _catatanController = TextEditingController();
 
+  File? _fotoBukti;
   bool _hasAttachedPhoto = false;
   bool _isSubmitting = false;
 
@@ -73,20 +79,61 @@ class _PenugasanPelaksanaanScreenState extends State<PenugasanPelaksanaanScreen>
   int get _completedCount => _checklistItems.where((i) => i['checked'] == true).length;
   bool get _allCompleted => _completedCount == _checklistItems.length && _hasAttachedPhoto;
 
+  Future<void> _pilihFotoBukti() async {
+    try {
+      final XFile? picked = await _imagePicker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 80,
+      );
+      if (picked != null && mounted) {
+        setState(() {
+          _fotoBukti = File(picked.path);
+          _hasAttachedPhoto = true;
+        });
+        return;
+      }
+    } catch (_) {}
+    if (mounted) {
+      setState(() => _hasAttachedPhoto = !_hasAttachedPhoto);
+    }
+  }
+
   Future<void> _submitLaporan() async {
     if (!_allCompleted) return;
 
     setState(() => _isSubmitting = true);
     try {
       if (widget.task != null) {
+        final catatan = _catatanController.text.trim().isNotEmpty
+            ? _catatanController.text.trim()
+            : 'Seluruh item checklist telah diperiksa dan sesuai kondisi lapangan.';
+
+        await _apiService.multipartPost(
+          ApiEndpoints.penugasanKerjakan(widget.task!.id),
+          fields: {'catatan_pelaksanaan': catatan},
+          file: _fotoBukti,
+          fileField: 'foto',
+        );
+
         await _apiService.post(
           ApiEndpoints.penugasanKirimValidasi(widget.task!.id),
           {
-            'catatan_pelaksanaan': _catatanController.text.trim(),
+            'catatan_pelaksanaan': catatan,
             'kondisi_sesudah': 'baik',
           },
         );
       }
+
+      if (_firebaseService.isInitialized) {
+        await _firebaseService.kirimNotifikasiFirebase(
+          judul: 'Laporan Tugas Menunggu Validasi',
+          pesan:
+              'Tugas "${widget.task?.nomorPenugasan ?? 'SPK Lapangan'}" telah diselesaikan staf dan siap divalidasi Manajer.',
+          tipe: 'penugasan',
+          pengirim: 'Staf Pelaksana',
+        );
+      }
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -243,9 +290,7 @@ class _PenugasanPelaksanaanScreenState extends State<PenugasanPelaksanaanScreen>
             ),
             const SizedBox(height: 6),
             InkWell(
-              onTap: () {
-                setState(() => _hasAttachedPhoto = !_hasAttachedPhoto);
-              },
+              onTap: _pilihFotoBukti,
               borderRadius: BorderRadius.circular(14),
               child: Container(
                 height: 92,

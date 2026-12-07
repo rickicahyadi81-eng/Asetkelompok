@@ -1,14 +1,26 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/api_endpoints.dart';
 import '../../core/constants/colors.dart';
 import '../../core/providers/auth_provider.dart';
 import '../../core/providers/theme_provider.dart';
+import '../../core/services/firebase_service.dart';
+import '../../core/widgets/custom_badge.dart';
 import '../../core/widgets/glass_card.dart';
 import '../auth/login_screen.dart';
 
-class ProfilScreen extends StatelessWidget {
+class ProfilScreen extends StatefulWidget {
   const ProfilScreen({super.key});
+
+  @override
+  State<ProfilScreen> createState() => _ProfilScreenState();
+}
+
+class _ProfilScreenState extends State<ProfilScreen> {
+  final FirebaseService _firebaseService = FirebaseService();
+  bool _sedangProsesEmail = false;
 
   void _showEditServerDialog(BuildContext context) {
     final controller = TextEditingController(text: ApiEndpoints.baseUrl);
@@ -42,7 +54,9 @@ class ProfilScreen extends StatelessWidget {
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.orangePrimary),
             onPressed: () {
-              ApiEndpoints.setBaseUrl(controller.text.trim());
+              setState(() {
+                ApiEndpoints.setBaseUrl(controller.text.trim());
+              });
               Navigator.pop(ctx);
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text('Alamat server diperbarui')),
@@ -53,6 +67,39 @@ class ProfilScreen extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _kirimEmailVerifikasi() async {
+    setState(() => _sedangProsesEmail = true);
+    try {
+      await _firebaseService.sendVerificationEmailAgain();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Email verifikasi berhasil dikirim! Periksa Inbox atau folder Spam Anda.'),
+            backgroundColor: AppColors.statusSuccess,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString()), backgroundColor: AppColors.statusDanger),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _sedangProsesEmail = false);
+    }
+  }
+
+  Future<void> _segarkanStatusFirebase() async {
+    await _firebaseService.reloadCurrentUser();
+    if (mounted) {
+      setState(() {});
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Status akun Firebase diperbarui.')),
+      );
+    }
   }
 
   void _confirmLogout(BuildContext context) {
@@ -83,12 +130,24 @@ class ProfilScreen extends StatelessWidget {
     );
   }
 
+  String _formatWaktu(dynamic iso) {
+    if (iso == null) return '-';
+    try {
+      final dt = DateTime.parse(iso.toString()).toLocal();
+      return DateFormat('dd MMM HH:mm').format(dt);
+    } catch (_) {
+      return iso.toString();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     final themeProvider = context.watch<ThemeProvider>();
     final pengguna = auth.pengguna;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final fbUser = _firebaseService.currentFirebaseUser;
+    final fcmToken = _firebaseService.fcmToken;
 
     return Scaffold(
       appBar: AppBar(
@@ -106,7 +165,7 @@ class ProfilScreen extends StatelessWidget {
                 gradient: AppColors.navyGradient,
                 borderRadius: BorderRadius.circular(20),
                 boxShadow: [
-                  BoxShadow(color: AppColors.navyDark.withOpacity(0.3), blurRadius: 14, offset: const Offset(0, 6)),
+                  BoxShadow(color: AppColors.navyDark.withValues(alpha: 0.3), blurRadius: 14, offset: const Offset(0, 6)),
                 ],
               ),
               child: Column(
@@ -116,8 +175,9 @@ class ProfilScreen extends StatelessWidget {
                     backgroundColor: AppColors.navyDark,
                     child: Text(
                       ((pengguna?.nama ?? '').isNotEmpty
-                          ? pengguna!.nama.split(' ').map((e) => e[0]).take(2).join()
-                          : 'BS').toUpperCase(),
+                              ? pengguna!.nama.split(' ').where((e) => e.isNotEmpty).map((e) => e[0]).take(2).join()
+                              : 'BS')
+                          .toUpperCase(),
                       style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold),
                     ),
                   ),
@@ -164,6 +224,167 @@ class ProfilScreen extends StatelessWidget {
                 ],
               ),
             ),
+
+            // Firebase Auth, Email Verification & Cloud Firestore Output Card
+            if (_firebaseService.isInitialized) ...[
+              const SizedBox(height: 16),
+              GlassCard(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'STATUS FIREBASE & EMAIL NOTIFIKASI',
+                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 0.8),
+                          ),
+                        ),
+                        CustomBadge(
+                          text: fbUser != null ? 'FIREBASE AKTIF' : 'HYBRID MODE',
+                          backgroundColor: AppColors.statusSuccess.withValues(alpha: 0.15),
+                          textColor: AppColors.statusSuccess,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    _buildProfileRow(Icons.cloud_outlined, 'Project ID', 'si-aset-kelompok1'),
+                    _buildProfileRow(
+                      Icons.fingerprint_rounded,
+                      'UID Firebase',
+                      fbUser != null ? '${fbUser.uid.substring(0, 12)}...' : 'Sesi Sanctum MySQL',
+                    ),
+                    _buildProfileRow(
+                      Icons.mark_email_read_outlined,
+                      'Verifikasi Email',
+                      fbUser == null
+                          ? 'Login Google/Daftar Akun untuk tes'
+                          : (fbUser.emailVerified ? 'Terverifikasi' : 'Belum Diverifikasi'),
+                    ),
+                    if (fbUser != null && !fbUser.emailVerified) ...[
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: _sedangProsesEmail ? null : _kirimEmailVerifikasi,
+                              icon: const Icon(Icons.outgoing_mail, size: 16),
+                              label: Text(
+                                _sedangProsesEmail ? 'Mengirim...' : 'Kirim Email Verifikasi',
+                                style: const TextStyle(fontSize: 11.5),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          IconButton(
+                            tooltip: 'Cek Ulang Status Verifikasi',
+                            onPressed: _segarkanStatusFirebase,
+                            icon: const Icon(Icons.refresh_rounded, color: AppColors.orangePrimary),
+                          ),
+                        ],
+                      ),
+                    ],
+                    if (fcmToken != null && fcmToken.isNotEmpty) ...[
+                      const Divider(height: 18),
+                      InkWell(
+                        onTap: () {
+                          Clipboard.setData(ClipboardData(text: fcmToken));
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('FCM Token disalin ke clipboard (untuk tes Push di Firebase Console)')),
+                          );
+                        },
+                        child: Row(
+                          children: [
+                            const Icon(Icons.notifications_active_outlined, size: 17, color: AppColors.orangePrimary),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'FCM Token: ${fcmToken.substring(0, 22)}... (Ketuk salin)',
+                                style: const TextStyle(fontSize: 11, color: Colors.grey),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const Icon(Icons.copy_rounded, size: 15, color: Colors.grey),
+                          ],
+                        ),
+                      ),
+                    ],
+                    const Divider(height: 22),
+                    const Text(
+                      'OUTPUT DATA CLOUD FIRESTORE (LOG AKTIVITAS REAL-TIME)',
+                      style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, letterSpacing: 0.6),
+                    ),
+                    const SizedBox(height: 8),
+                    StreamBuilder<List<Map<String, dynamic>>>(
+                      stream: _firebaseService.streamAktivitasFirebase(userEmail: pengguna?.email),
+                      builder: (context, snapshot) {
+                        final logs = snapshot.data ?? [];
+                        if (logs.isEmpty) {
+                          return const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 8),
+                            child: Text(
+                              'Belum ada riwayat aktivitas di Cloud Firestore.',
+                              style: TextStyle(fontSize: 11.5, color: Colors.grey),
+                            ),
+                          );
+                        }
+                        return Column(
+                          children: logs.take(4).map((log) {
+                            return Container(
+                              margin: const EdgeInsets.only(bottom: 8),
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: isDark
+                                    ? Colors.white.withValues(alpha: 0.04)
+                                    : AppColors.navyPrimary.withValues(alpha: 0.04),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Icon(Icons.bolt_rounded, size: 16, color: AppColors.orangePrimary),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                (log['aksi'] ?? 'Aktivitas').toString(),
+                                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                            Text(
+                                              _formatWaktu(log['waktu_iso']),
+                                              style: const TextStyle(fontSize: 10, color: Colors.grey),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          (log['detail'] ?? '').toString(),
+                                          style: const TextStyle(fontSize: 11, color: Colors.grey),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }).toList(),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ],
 
             const SizedBox(height: 16),
 
@@ -214,7 +435,7 @@ class ProfilScreen extends StatelessWidget {
               child: Column(
                 children: [
                   Text('SI-ASET Mobile v1.0.0', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.grey.shade600)),
-                  Text('Laravel 12.70 Backend • MariaDB 11.8', style: TextStyle(fontSize: 10, color: Colors.grey.shade500)),
+                  Text('Laravel 12 Backend • MySQL + Firebase Hybrid', style: TextStyle(fontSize: 10, color: Colors.grey.shade500)),
                 ],
               ),
             ),

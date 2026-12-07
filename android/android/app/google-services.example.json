@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "48472209853",
+    "project_id": "si-aset-kelompok1",
+    "storage_bucket": "si-aset-kelompok1.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:48472209853:android:b10b67be3d459f27c8bad4",
+        "android_client_info": {
+          "package_name": "com.asetkelompok.android"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "YOUR_FIREBASE_API_KEY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
