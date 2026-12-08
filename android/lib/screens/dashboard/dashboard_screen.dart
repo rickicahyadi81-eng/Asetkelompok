@@ -7,7 +7,6 @@ import '../../core/providers/auth_provider.dart';
 import '../../core/services/api_service.dart';
 import '../../core/widgets/custom_badge.dart';
 import '../../core/widgets/glass_card.dart';
-import '../../models/pengguna_model.dart';
 
 import '../bast/bast_list_screen.dart';
 import '../laporan/laporan_screen.dart';
@@ -120,6 +119,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final auth = context.watch<AuthProvider>();
     final pengguna = auth.pengguna;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final inisial = (pengguna?.nama ?? '')
+        .split(' ')
+        .where((kata) => kata.isNotEmpty)
+        .map((kata) => kata[0])
+        .take(2)
+        .join()
+        .toUpperCase();
+    final belumDibaca = int.tryParse('${_dashboardData?['notifikasi_belum_dibaca'] ?? 0}') ?? 0;
 
     return Scaffold(
       appBar: AppBar(
@@ -164,7 +171,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   );
                 },
               ),
-              Positioned(
+              if (belumDibaca > 0)
+                Positioned(
                 right: 8,
                 top: 8,
                 child: Container(
@@ -175,9 +183,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,
-                  child: const Text(
-                    '3',
-                    style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold),
+                  child: Text(
+                    belumDibaca > 9 ? '9+' : '$belumDibaca',
+                    style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold),
                   ),
                 ),
               ),
@@ -199,9 +207,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
-              child: const Text(
-                'BS',
-                style: TextStyle(
+              child: Text(
+                inisial,
+                style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
                   color: AppColors.navyPrimary,
@@ -246,8 +254,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        // Header & Total Nilai Perolehan Card (Figma 02)
-                        _buildTotalNilaiPerolehanCard(pengguna, _dashboardData?['statistik']),
+                        // Total Nilai Perolehan Card (Figma 02)
+                        _buildTotalNilaiPerolehanCard(_dashboardData?['statistik']),
                         const SizedBox(height: 20),
 
                         // Menu Cepat Grid (Figma 02)
@@ -276,7 +284,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _buildTotalNilaiPerolehanCard(PenggunaModel? pengguna, Map<String, dynamic>? stats) {
+  Widget _buildTotalNilaiPerolehanCard(Map<String, dynamic>? stats) {
     final double totalNilai = double.tryParse(stats?['total_nilai_perolehan']?.toString() ?? '1450000000') ?? 1450000000;
     final int totalAset = stats?['total_aset'] ?? 142;
     final int totalAktif = stats?['total_aset_aktif'] ?? 128;
@@ -284,73 +292,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Selamat Pagi,',
-                    style: TextStyle(fontSize: 12, color: Colors.grey, fontWeight: FontWeight.w500),
-                  ),
-                  Text(
-                    pengguna?.nama ?? 'Budi Santoso',
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Row(
-              children: [
-                Stack(
-                  children: [
-                    IconButton(
-                      icon: const Icon(Icons.notifications_outlined, size: 24),
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (context) => const NotifikasiScreen()),
-                        );
-                      },
-                    ),
-                    Positioned(
-                      right: 8,
-                      top: 8,
-                      child: Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: const BoxDecoration(
-                          color: AppColors.statusDanger,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Text(
-                          '3',
-                          style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(width: 4),
-                CircleAvatar(
-                  radius: 18,
-                  backgroundColor: AppColors.navyPrimary,
-                  child: Text(
-                    ((pengguna?.nama ?? '').isNotEmpty
-                        ? pengguna!.nama.split(' ').map((e) => e[0]).take(2).join()
-                        : 'BS').toUpperCase(),
-                    style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(20),
