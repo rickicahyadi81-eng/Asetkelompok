@@ -114,12 +114,29 @@ class AuthProvider extends ChangeNotifier {
         return false;
       }
     } catch (e) {
-      _errorMessage = e.toString();
-      _isLoading = false;
-      notifyListeners();
-      return false;
+      // Akun hasil Daftar Akun menyimpan kata sandinya di Firebase, bukan di MySQL.
+      return _loginEmailFirebase(identitas.trim(), kataSandi, e.toString());
     }
   }
+
+  Future<bool> _loginEmailFirebase(String email, String kataSandi, String errorMysql) async {
+    var berhasil = false;
+    try {
+      final fbUser = await _firebaseService.signInFirebaseEmailSilent(email, kataSandi);
+      if (fbUser == null) {
+        _errorMessage = errorMysql;
+      } else {
+        await _syncFirebaseUserToSession(fbUser);
+        berhasil = true;
+      }
+    } catch (e) {
+      _errorMessage = e.toString();
+    }
+    _isLoading = false;
+    notifyListeners();
+    return berhasil;
+  }
+
 
   Future<bool> loginWithGoogle() async {
     _isLoading = true;

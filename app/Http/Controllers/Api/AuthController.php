@@ -333,6 +333,15 @@ class AuthController extends Controller
             ], 403);
         }
 
+        // Siapa pun bisa membuat akun Firebase dengan email orang lain; sesi hanya
+        // diberikan setelah kepemilikan email terbukti.
+        if (($klaim['email_verified'] ?? false) !== true) {
+            return response()->json([
+                'status' => 'error',
+                'pesan' => 'Email belum diverifikasi. Buka tautan verifikasi di kotak masuk Anda, lalu login lagi.',
+            ], 403);
+        }
+
         if ($pengguna->firebase_uid && $pengguna->firebase_uid !== $uid) {
             return response()->json([
                 'status' => 'error',

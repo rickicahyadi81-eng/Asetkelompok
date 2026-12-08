@@ -23,6 +23,8 @@ Perubahan penting per pertemuan, terbaru di atas. Rincian tiap pertemuan ada di 
 
 ### Diperbaiki
 - Celah keamanan: versi awal `firebase-sync` menerbitkan token untuk email apa pun tanpa verifikasi.
+- Celah keamanan: `firebase-sync` kini menolak email Firebase yang belum diverifikasi, sehingga akun yang sudah ada tidak bisa diambil alih lewat pendaftaran Firebase.
+- Akun hasil Daftar Akun kini bisa login dengan email dan kata sandi (jalur Firebase bila login MySQL gagal).
 - Flutter tidak lagi membuat sesi palsu saat login Firebase ditolak backend (`1eb0e03`).
 - `log_aktivitas.pengguna_id` terisi saat login (`f2286bf`).
 
