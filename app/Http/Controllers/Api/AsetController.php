@@ -385,4 +385,45 @@ class AsetController extends Controller
             'data' => $aset,
         ]);
     }
+
+    /**
+     * Penghapusan aset (soft delete) dengan status dihapuskan dan jejak audit.
+     */
+    public function destroy(Request $request, $id): JsonResponse
+    {
+        $request->validate(['alasan' => 'required|string|max:255']);
+        $aset = Aset::findOrFail($id);
+
+        if ($aset->status_operasional === 'dalam_pemeliharaan') {
+            return response()->json([
+                'status' => 'error',
+                'pesan' => 'Aset sedang dalam pemeliharaan dan belum dapat dihapuskan.',
+            ], 409);
+        }
+
+        $statusLama = $aset->status_operasional;
+        $aset->update(['status_operasional' => 'dihapuskan']);
+
+        AuditLogService::catatMutasiAset(
+            $aset->id,
+            'penghapusan',
+            "Penghapusan aset: {$request->alasan}",
+            $aset->kantor_id,
+            null,
+            null,
+            null,
+            $aset->kondisi,
+            $aset->kondisi,
+            $statusLama,
+            'dihapuskan'
+        );
+        AuditLogService::catat('Aset', 'delete', "Penghapusan aset [{$aset->nomor_index}] {$aset->nama_aset}: {$request->alasan}");
+
+        $aset->delete();
+
+        return response()->json([
+            'status' => 'success',
+            'pesan' => 'Aset berhasil dihapuskan dari daftar aktif.',
+        ]);
+    }
 }

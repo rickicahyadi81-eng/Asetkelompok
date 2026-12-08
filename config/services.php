@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    'firebase' => [
+        'project_id' => env('FIREBASE_PROJECT_ID', 'si-aset-kelompok1'),
+        // Path service account JSON (Firebase Console > Project settings > Service accounts).
+        // Kosong = push FCM dari server dinonaktifkan, verifikasi login tetap jalan.
+        'credentials' => env('FIREBASE_CREDENTIALS'),
+    ],
+
 ];

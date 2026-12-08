@@ -42,6 +42,45 @@ class MasterController extends Controller
         return response()->json(['status' => 'success', 'pesan' => 'Kategori aset berhasil ditambahkan.', 'data' => $kategori], 201);
     }
 
+    public function updateKategori(Request $request, $id): JsonResponse
+    {
+        $kategori = KategoriAset::findOrFail($id);
+        $validator = Validator::make($request->all(), [
+            'kode_kategori' => 'sometimes|required|string|max:30|unique:kategori_aset,kode_kategori,' . $kategori->id,
+            'nama_kategori' => 'sometimes|required|string|max:100',
+            'tipe_aset' => 'sometimes|required|in:perusahaan,sewa',
+            'masa_manfaat_bulan' => 'sometimes|required|integer|min:1',
+            'persentase_residu' => 'nullable|numeric|min:0|max:100',
+            'metode_penyusutan_default' => 'sometimes|required|in:garis_lurus,saldo_menurun,tanpa_penyusutan',
+            'deskripsi' => 'nullable|string',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['status' => 'error', 'pesan' => 'Validasi gagal.', 'errors' => $validator->errors()], 422);
+        }
+
+        $kategori->update($validator->validated());
+        AuditLogService::catat('Master', 'update', "Ubah kategori aset [{$kategori->kode_kategori}] {$kategori->nama_kategori}");
+
+        return response()->json(['status' => 'success', 'pesan' => 'Kategori aset berhasil diperbarui.', 'data' => $kategori]);
+    }
+
+    public function destroyKategori($id): JsonResponse
+    {
+        $kategori = KategoriAset::withCount('aset')->findOrFail($id);
+        if ($kategori->aset_count > 0) {
+            return response()->json([
+                'status' => 'error',
+                'pesan' => "Kategori masih dipakai oleh {$kategori->aset_count} aset dan tidak dapat dihapus.",
+            ], 409);
+        }
+
+        $kategori->delete();
+        AuditLogService::catat('Master', 'delete', "Hapus kategori aset [{$kategori->kode_kategori}] {$kategori->nama_kategori}");
+
+        return response()->json(['status' => 'success', 'pesan' => 'Kategori aset berhasil dihapus.']);
+    }
+
     // === VENDOR ===
     public function vendor(Request $request): JsonResponse
     {
@@ -70,10 +109,90 @@ class MasterController extends Controller
         return response()->json(['status' => 'success', 'pesan' => 'Vendor berhasil ditambahkan.', 'data' => $vendor], 201);
     }
 
+    public function updateVendor(Request $request, $id): JsonResponse
+    {
+        $vendor = Vendor::findOrFail($id);
+        $validator = Validator::make($request->all(), [
+            'kode_vendor' => 'sometimes|required|string|max:30|unique:vendor,kode_vendor,' . $vendor->id,
+            'nama_vendor' => 'sometimes|required|string|max:150',
+            'kontak_person' => 'nullable|string|max:100',
+            'nomor_telepon' => 'nullable|string|max:30',
+            'email' => 'nullable|email|max:100',
+            'alamat' => 'nullable|string',
+            'status_aktif' => 'sometimes|boolean',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['status' => 'error', 'pesan' => 'Validasi gagal.', 'errors' => $validator->errors()], 422);
+        }
+
+        $vendor->update($validator->validated());
+        AuditLogService::catat('Master', 'update', "Ubah vendor [{$vendor->kode_vendor}] {$vendor->nama_vendor}");
+
+        return response()->json(['status' => 'success', 'pesan' => 'Vendor berhasil diperbarui.', 'data' => $vendor]);
+    }
+
+    /**
+     * Vendor tidak dihapus permanen (terikat kontrak & aset); cukup dinonaktifkan.
+     */
+    public function destroyVendor($id): JsonResponse
+    {
+        $vendor = Vendor::findOrFail($id);
+        $vendor->update(['status_aktif' => false]);
+        AuditLogService::catat('Master', 'deactivate', "Nonaktifkan vendor [{$vendor->kode_vendor}] {$vendor->nama_vendor}");
+
+        return response()->json(['status' => 'success', 'pesan' => 'Vendor berhasil dinonaktifkan.', 'data' => $vendor]);
+    }
+
     // === KONTRAK SEWA ===
     public function kontrakSewa(Request $request): JsonResponse
     {
         $kontrak = KontrakSewa::with(['vendor', 'aset'])->latest('tanggal_mulai')->get();
         return response()->json(['status' => 'success', 'data' => $kontrak]);
+    }
+
+    private function aturanKontrak(?int $id = null): array
+    {
+        $wajib = $id ? 'sometimes|required' : 'required';
+
+        return [
+            'nomor_kontrak' => "{$wajib}|string|max:50|unique:kontrak_sewa,nomor_kontrak" . ($id ? ",{$id}" : ''),
+            'vendor_id' => "{$wajib}|exists:vendor,id",
+            'judul_kontrak' => "{$wajib}|string|max:200",
+            'tanggal_mulai' => "{$wajib}|date",
+            'tanggal_selesai' => "{$wajib}|date|after_or_equal:tanggal_mulai",
+            'biaya_sewa' => 'nullable|numeric|min:0',
+            'periode_pembayaran' => 'nullable|in:bulanan,kuartal,semester,tahunan',
+            'status_kontrak' => 'nullable|in:aktif,berakhir,diperpanjang,dibatalkan',
+            'ketentuan_pemeliharaan' => 'nullable|string',
+            'penanggung_jawab_pemeliharaan' => 'nullable|in:vendor,internal',
+        ];
+    }
+
+    public function storeKontrakSewa(Request $request): JsonResponse
+    {
+        $validator = Validator::make($request->all(), $this->aturanKontrak());
+        if ($validator->fails()) {
+            return response()->json(['status' => 'error', 'pesan' => 'Validasi gagal.', 'errors' => $validator->errors()], 422);
+        }
+
+        $kontrak = KontrakSewa::create($validator->validated());
+        AuditLogService::catat('Master', 'create', "Tambah kontrak sewa [{$kontrak->nomor_kontrak}] {$kontrak->judul_kontrak}");
+
+        return response()->json(['status' => 'success', 'pesan' => 'Kontrak sewa berhasil ditambahkan.', 'data' => $kontrak->load('vendor')], 201);
+    }
+
+    public function updateKontrakSewa(Request $request, $id): JsonResponse
+    {
+        $kontrak = KontrakSewa::findOrFail($id);
+        $validator = Validator::make($request->all(), $this->aturanKontrak($kontrak->id));
+        if ($validator->fails()) {
+            return response()->json(['status' => 'error', 'pesan' => 'Validasi gagal.', 'errors' => $validator->errors()], 422);
+        }
+
+        $kontrak->update($validator->validated());
+        AuditLogService::catat('Master', 'update', "Ubah kontrak sewa [{$kontrak->nomor_kontrak}] {$kontrak->judul_kontrak}");
+
+        return response()->json(['status' => 'success', 'pesan' => 'Kontrak sewa berhasil diperbarui.', 'data' => $kontrak->load('vendor')]);
     }
 }

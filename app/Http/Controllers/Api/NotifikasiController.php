@@ -70,4 +70,17 @@ class NotifikasiController extends Controller
             'pesan' => 'Seluruh notifikasi telah ditandai dibaca.',
         ]);
     }
+
+    /**
+     * Hapus satu notifikasi milik pengguna.
+     */
+    public function destroy(Request $request, $id): JsonResponse
+    {
+        Notifikasi::where('pengguna_id', $request->user()->id)->findOrFail($id)->delete();
+
+        return response()->json([
+            'status' => 'success',
+            'pesan' => 'Notifikasi berhasil dihapus.',
+        ]);
+    }
 }

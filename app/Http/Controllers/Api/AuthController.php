@@ -8,9 +8,12 @@ use App\Models\Kantor;
 use App\Models\Notifikasi;
 use App\Models\Pengguna;
 use App\Models\Peran;
+use App\Models\PerangkatFcm;
 use App\Services\AuditLogService;
+use App\Services\FirebaseService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -67,6 +70,9 @@ class AuthController extends Controller
         $pengguna->update([
             'terakhir_login' => now(),
         ]);
+
+        // Route login publik: set pengguna agar log_aktivitas.pengguna_id terisi.
+        Auth::setUser($pengguna);
 
         AuditLogService::catat(
             'Autentikasi',
@@ -225,16 +231,13 @@ class AuthController extends Controller
     public function firebaseSync(Request $request): JsonResponse
     {
         $validator = Validator::make($request->all(), [
-            'email' => 'required|email|max:150',
+            'id_token' => 'required|string',
             'nama' => 'nullable|string|max:150',
-            'firebase_uid' => 'nullable|string|max:128',
-            'metode' => 'nullable|string|max:50',
             'nip' => 'nullable|string|max:30',
             'nomor_telepon' => 'nullable|string|max:30',
-            'kata_sandi' => 'nullable|string|min:6',
+            'daftar' => 'nullable|boolean',
         ], [
-            'email.required' => 'Alamat email Firebase wajib diisi.',
-            'email.email' => 'Format alamat email tidak valid.',
+            'id_token.required' => 'Firebase ID token wajib dikirim.',
         ]);
 
         if ($validator->fails()) {
@@ -245,65 +248,105 @@ class AuthController extends Controller
             ], 422);
         }
 
-        $email = strtolower(trim($request->email));
-        $metode = $request->input('metode', 'firebase');
-        $akunBaru = false;
+        // Identitas diambil dari token yang ditandatangani Google, bukan dari input klien.
+        try {
+            $klaim = FirebaseService::verifikasiIdToken($request->id_token);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'status' => 'error',
+                'pesan' => 'Token Firebase tidak valid atau sudah kedaluwarsa. Silakan login ulang.',
+            ], 401);
+        }
+
+        $email = strtolower(trim($klaim['email'] ?? ''));
+        $uid = $klaim['sub'] ?? null;
+        $metode = $klaim['firebase']['sign_in_provider'] ?? 'firebase';
+
+        if ($email === '' || !$uid) {
+            return response()->json([
+                'status' => 'error',
+                'pesan' => 'Akun Firebase tidak memiliki alamat email.',
+            ], 422);
+        }
 
         $pengguna = Pengguna::where('email', $email)->first();
 
         if (!$pengguna) {
-            $peranDefaultId = Peran::where('kode_peran', 'staf')->value('id') ?? Peran::value('id');
-            $kantorDefaultId = Kantor::where('jenis_kantor', 'pusat')->value('id') ?? Kantor::value('id');
-            $divisiDefaultId = Divisi::value('id');
-
-            $nipInput = $request->filled('nip') ? trim($request->nip) : null;
-            if ($nipInput && !Pengguna::withTrashed()->where('nip', $nipInput)->exists()) {
-                $nip = $nipInput;
-            } else {
-                $nip = 'FB' . now()->format('ymdHis') . random_int(10, 99);
+            // Login Google / email yang tidak terdaftar di SI-ASET ditolak.
+            if (!$request->boolean('daftar')) {
+                return response()->json([
+                    'status' => 'error',
+                    'pesan' => "Email {$email} belum terdaftar di SI-ASET. Gunakan menu Daftar Akun atau hubungi Administrator.",
+                ], 403);
             }
 
-            $namaDefault = explode('@', $email)[0];
-            $nama = $request->filled('nama') ? trim($request->nama) : ucfirst(str_replace(['.', '_'], ' ', $namaDefault));
-            $sandiPlain = $request->filled('kata_sandi') ? $request->kata_sandi : Str::random(16);
+            // Daftar Akun: dibuat nonaktif, menunggu aktivasi Administrator.
+            $nipInput = $request->filled('nip') ? trim($request->nip) : null;
+            $nip = ($nipInput && !Pengguna::withTrashed()->where('nip', $nipInput)->exists())
+                ? $nipInput
+                : 'FB' . now()->format('ymdHis') . random_int(10, 99);
+            $nama = $request->filled('nama')
+                ? trim($request->nama)
+                : ($klaim['name'] ?? ucfirst(str_replace(['.', '_'], ' ', explode('@', $email)[0])));
 
             $pengguna = Pengguna::create([
                 'nip' => $nip,
                 'nama' => $nama,
                 'email' => $email,
-                'kata_sandi' => Hash::make($sandiPlain),
+                'firebase_uid' => $uid,
+                // Login tetap lewat Firebase; kata sandi MySQL acak dan tidak dipakai.
+                'kata_sandi' => Hash::make(Str::random(32)),
                 'nomor_telepon' => $request->input('nomor_telepon'),
-                'peran_id' => $peranDefaultId,
-                'kantor_id' => $kantorDefaultId,
-                'divisi_id' => $divisiDefaultId,
-                'status_aktif' => true,
-                'terakhir_login' => now(),
+                'peran_id' => Peran::where('kode_peran', 'staf')->value('id') ?? Peran::value('id'),
+                'kantor_id' => Kantor::where('jenis_kantor', 'pusat')->value('id') ?? Kantor::value('id'),
+                'divisi_id' => Divisi::value('id'),
+                'status_aktif' => false,
             ]);
 
-            Notifikasi::create([
-                'pengguna_id' => $pengguna->id,
-                'judul' => 'Selamat Datang di SI-ASET Mobile',
-                'pesan' => "Akun {$pengguna->email} berhasil terdaftar melalui Firebase Authentication ({$metode}) dan tersinkronisasi dengan database MySQL SI-ASET.",
-                'tipe_notifikasi' => 'sistem_firebase',
-                'referensi_tipe' => 'pengguna',
-                'referensi_id' => $pengguna->id,
-            ]);
-
-            $akunBaru = true;
-        } else {
-            if (!$pengguna->status_aktif) {
-                return response()->json([
-                    'status' => 'error',
-                    'pesan' => 'Akun Anda telah dinonaktifkan. Silakan hubungi Administrator Sistem.',
-                ], 403);
+            $admins = Pengguna::where('status_aktif', true)
+                ->whereHas('peran', fn ($q) => $q->where('kode_peran', 'admin'))
+                ->pluck('id');
+            foreach ($admins as $adminId) {
+                Notifikasi::create([
+                    'pengguna_id' => $adminId,
+                    'judul' => 'Pendaftaran Akun Baru',
+                    'pesan' => "{$pengguna->nama} ({$pengguna->email}) mendaftar lewat Firebase ({$metode}) dan menunggu aktivasi.",
+                    'tipe_notifikasi' => 'pendaftaran_akun',
+                    'referensi_tipe' => 'pengguna',
+                    'referensi_id' => $pengguna->id,
+                ]);
             }
 
-            $dataUpdate = ['terakhir_login' => now()];
-            if ($request->filled('nomor_telepon') && empty($pengguna->nomor_telepon)) {
-                $dataUpdate['nomor_telepon'] = trim($request->nomor_telepon);
-            }
-            $pengguna->update($dataUpdate);
+            AuditLogService::catat('Autentikasi', 'register_firebase', "Pendaftaran akun {$pengguna->email} via Firebase ({$metode}), menunggu aktivasi.");
+
+            return response()->json([
+                'status' => 'success',
+                'pesan' => 'Pendaftaran berhasil. Verifikasi email Anda, lalu tunggu aktivasi akun oleh Administrator.',
+                'data' => ['akun_baru' => true, 'menunggu_aktivasi' => true],
+            ], 202);
         }
+
+        if (!$pengguna->status_aktif) {
+            return response()->json([
+                'status' => 'error',
+                'pesan' => 'Akun Anda belum aktif atau telah dinonaktifkan. Silakan hubungi Administrator Sistem.',
+            ], 403);
+        }
+
+        if ($pengguna->firebase_uid && $pengguna->firebase_uid !== $uid) {
+            return response()->json([
+                'status' => 'error',
+                'pesan' => 'Email ini sudah terhubung dengan akun Firebase lain.',
+            ], 409);
+        }
+
+        $dataUpdate = ['terakhir_login' => now(), 'firebase_uid' => $uid];
+        if ($request->filled('nomor_telepon') && empty($pengguna->nomor_telepon)) {
+            $dataUpdate['nomor_telepon'] = trim($request->nomor_telepon);
+        }
+        $pengguna->update($dataUpdate);
+        $akunBaru = false;
+        Auth::setUser($pengguna);
 
         $pengguna->load(['peran.hakAkses', 'kantor', 'divisi']);
         $token = $pengguna->createToken('android_firebase_token')->plainTextToken;
@@ -349,5 +392,98 @@ class AuthController extends Controller
                 ],
             ],
         ], $akunBaru ? 201 : 200);
+    }
+
+    /**
+     * Ganti kata sandi login NIP/email (MySQL) oleh pengguna sendiri.
+     */
+    public function gantiKataSandi(Request $request): JsonResponse
+    {
+        $validator = Validator::make($request->all(), [
+            'kata_sandi_lama' => 'required|string',
+            'kata_sandi_baru' => 'required|string|min:6|different:kata_sandi_lama',
+            'konfirmasi_kata_sandi' => 'required|same:kata_sandi_baru',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => 'error',
+                'pesan' => 'Validasi ganti kata sandi gagal.',
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        $pengguna = $request->user();
+        if (!Hash::check($request->kata_sandi_lama, $pengguna->kata_sandi)) {
+            return response()->json([
+                'status' => 'error',
+                'pesan' => 'Kata sandi lama tidak sesuai.',
+            ], 422);
+        }
+
+        $pengguna->update(['kata_sandi' => Hash::make($request->kata_sandi_baru)]);
+        // Keluarkan sesi di perangkat lain, pertahankan sesi saat ini.
+        $pengguna->tokens()->where('id', '!=', $pengguna->currentAccessToken()->id)->delete();
+
+        AuditLogService::catat('Autentikasi', 'change_password', "Pengguna {$pengguna->nama} mengganti kata sandi.");
+
+        return response()->json([
+            'status' => 'success',
+            'pesan' => 'Kata sandi berhasil diganti.',
+        ]);
+    }
+
+    /**
+     * Daftarkan token FCM perangkat Android milik pengguna yang sedang login.
+     */
+    public function simpanPerangkatFcm(Request $request): JsonResponse
+    {
+        $validator = Validator::make($request->all(), [
+            'token' => 'required|string|max:512',
+            'platform' => 'nullable|string|in:android,ios,web',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => 'error',
+                'pesan' => 'Token FCM tidak valid.',
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        $perangkat = PerangkatFcm::updateOrCreate(
+            ['token' => $request->token],
+            [
+                'pengguna_id' => $request->user()->id,
+                'platform' => $request->input('platform', 'android'),
+                'terakhir_dipakai' => now(),
+            ]
+        );
+
+        return response()->json([
+            'status' => 'success',
+            'pesan' => 'Perangkat terdaftar untuk notifikasi push.',
+            'data' => [
+                'id' => $perangkat->id,
+                'push_server_aktif' => FirebaseService::pushAktif(),
+            ],
+        ]);
+    }
+
+    /**
+     * Hapus token FCM saat logout agar perangkat berhenti menerima push.
+     */
+    public function hapusPerangkatFcm(Request $request): JsonResponse
+    {
+        $request->validate(['token' => 'required|string|max:512']);
+
+        PerangkatFcm::where('token', $request->token)
+            ->where('pengguna_id', $request->user()->id)
+            ->delete();
+
+        return response()->json([
+            'status' => 'success',
+            'pesan' => 'Perangkat dihapus dari daftar notifikasi push.',
+        ]);
     }
 }
