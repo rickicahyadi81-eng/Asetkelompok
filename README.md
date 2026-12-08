@@ -148,13 +148,17 @@ flutter run -t lib/figma_ui_exporter.dart
 
 ## 🔄 Sinkronisasi Repositori (Git Workflow Tim)
 
-- **Menarik perubahan terbaru dari GitHub ke lokal:**
-  ```bash
-  git pull origin main
-  ```
-- **Mengunggah perubahan baru ke GitHub:**
-  ```bash
-  git add .
-  git commit -m "Deskripsi perubahan"
-  git push origin main
-  ```
+Kerjakan perubahan di branch sendiri, lalu ajukan Pull Request ke `main`. Aturan lengkap (penamaan branch, format commit, tag per pertemuan, cadangan `git bundle`) ada di [`docs/git-workflow.md`](docs/git-workflow.md).
+
+```bash
+git checkout main && git pull origin main
+git checkout -b feat/nama-fitur
+# ... ubah kode ...
+git add <file yang diubah>
+git commit -m "Feat: ringkasan perubahan"
+git push -u origin feat/nama-fitur   # lalu buka Pull Request di GitHub
+```
+
+## 📚 Dokumentasi Per Pertemuan
+
+Ringkasan tiap tugas (Pertemuan 5–10), tag git yang mewakili kodenya, dan lokasi laporan ada di [`docs/README.md`](docs/README.md). Riwayat perubahan ada di [`CHANGELOG.md`](CHANGELOG.md).
