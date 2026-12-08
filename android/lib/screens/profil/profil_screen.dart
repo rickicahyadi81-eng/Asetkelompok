@@ -260,7 +260,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
                       Icons.mark_email_read_outlined,
                       'Verifikasi Email',
                       fbUser == null
-                          ? 'Login Google/Daftar Akun untuk tes'
+                          ? 'Tidak lewat Firebase'
                           : (fbUser.emailVerified ? 'Terverifikasi' : 'Belum Diverifikasi'),
                     ),
                     if (fbUser != null && !fbUser.emailVerified) ...[

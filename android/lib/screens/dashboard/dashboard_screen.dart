@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import '../../core/utils/format_tanggal.dart';
 import '../../core/constants/api_endpoints.dart';
 import '../../core/constants/colors.dart';
 import '../../core/providers/auth_provider.dart';
@@ -689,7 +690,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               children: [
                                 Text(log['deskripsi'] ?? '', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                                 Text(
-                                  '${log['nama_pengguna']} • ${log['waktu']}',
+                                  '${log['nama_pengguna']} • ${formatTanggal(log['waktu'], jam: true)}',
                                   style: const TextStyle(fontSize: 10.5, color: Colors.grey),
                                 ),
                               ],
@@ -805,7 +806,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           Text(prc['judul_pengadaan'] ?? '', style: const TextStyle(fontSize: 12)),
                           const SizedBox(height: 4),
                           Text(
-                            'Diajukan oleh: ${prc['pengaju']?['nama'] ?? '-'} (${prc['tanggal_pengajuan'] ?? '-'})',
+                            'Diajukan oleh: ${prc['pengaju']?['nama'] ?? '-'} (${formatTanggal(prc['tanggal_pengajuan'])})',
                             style: const TextStyle(fontSize: 10.5, color: Colors.grey),
                           ),
                         ],
@@ -1048,7 +1049,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           const SizedBox(height: 4),
                           Text(t['instruksi'] ?? '', style: const TextStyle(fontSize: 11.5)),
                           const SizedBox(height: 4),
-                          Text('Tenggat: ${t['tenggat_waktu'] ?? '-'}', style: const TextStyle(fontSize: 10.5, color: Colors.grey)),
+                          Text('Tenggat: ${formatTanggal(t['tenggat_waktu'])}', style: const TextStyle(fontSize: 10.5, color: Colors.grey)),
                         ],
                       ),
                     )),

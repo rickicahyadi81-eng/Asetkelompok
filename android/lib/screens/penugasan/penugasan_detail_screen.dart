@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../core/utils/format_tanggal.dart';
 import '../../core/constants/api_endpoints.dart';
 import '../../core/constants/colors.dart';
 import '../../core/providers/auth_provider.dart';
@@ -301,8 +302,8 @@ class _PenugasanDetailScreenState extends State<PenugasanDetailScreen> {
                         _buildRow('Prioritas', _task.prioritas.toUpperCase()),
                         _buildRow('Pemberi Tugas', _task.namaPemberi ?? '-'),
                         _buildRow('Pelaksana (Staf)', _task.namaStaf ?? '-'),
-                        _buildRow('Tanggal Penugasan', _task.tanggalPenugasan),
-                        _buildRow('Tenggat Waktu', _task.tenggatWaktu),
+                        _buildRow('Tanggal Penugasan', formatTanggal(_task.tanggalPenugasan)),
+                        _buildRow('Tenggat Waktu', formatTanggal(_task.tenggatWaktu)),
                       ],
                     ),
                   ),

@@ -22,6 +22,9 @@ Perubahan penting per pertemuan, terbaru di atas. Rincian tiap pertemuan ada di 
 - `POST /api/v1/auth/firebase-sync` memverifikasi Firebase ID token. Email yang belum terdaftar ditolak, dan akun dari Daftar Akun menunggu aktivasi admin (`f2286bf`).
 
 ### Diperbaiki
+- Beranda menampilkan satu header (sebelumnya ganda) dengan inisial dan jumlah notifikasi dari data.
+- Tanggal tampil dalam format Indonesia, teks Profil tidak terpotong, ikon status bar terlihat.
+- `firebase_uid` kini benar-benar tersimpan, dan email verifikasi bisa dikirim ulang saat login.
 - Celah keamanan: versi awal `firebase-sync` menerbitkan token untuk email apa pun tanpa verifikasi.
 - Celah keamanan: `firebase-sync` kini menolak email Firebase yang belum diverifikasi, sehingga akun yang sudah ada tidak bisa diambil alih lewat pendaftaran Firebase.
 - Akun hasil Daftar Akun kini bisa login dengan email dan kata sandi (jalur Firebase bila login MySQL gagal).

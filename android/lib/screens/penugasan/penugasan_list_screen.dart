@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../core/utils/format_tanggal.dart';
 import '../../core/constants/api_endpoints.dart';
 import '../../core/constants/colors.dart';
 import '../../core/providers/auth_provider.dart';
@@ -334,7 +335,7 @@ class _PenugasanListScreenState extends State<PenugasanListScreen> {
                     const SizedBox(width: 4),
                     Flexible(
                       child: Text(
-                        'Tenggat: ${task.tenggatWaktu}',
+                        'Tenggat: ${formatTanggal(task.tenggatWaktu)}',
                         style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,

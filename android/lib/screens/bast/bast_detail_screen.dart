@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:http/http.dart' as http;
 import 'package:printing/printing.dart';
 import 'package:provider/provider.dart';
+import '../../core/utils/format_tanggal.dart';
 import '../../core/constants/api_endpoints.dart';
 import '../../core/constants/colors.dart';
 import '../../core/providers/auth_provider.dart';
@@ -234,7 +235,7 @@ class _BastDetailScreenState extends State<BastDetailScreen> {
                         ),
                         const SizedBox(height: 12),
                         const Divider(),
-                        _buildRow('Tanggal Dokumen', _bast.tanggalBast),
+                        _buildRow('Tanggal Dokumen', formatTanggal(_bast.tanggalBast)),
                         _buildRow('Unit Kantor', _bast.namaKantor ?? '-'),
                         _buildRow('Pihak Yang Menyerahkan', _bast.namaPenyerah ?? '-'),
                         _buildRow('Pihak Yang Menerima', _bast.namaPenerima ?? '-'),
@@ -380,7 +381,9 @@ class _BastDetailScreenState extends State<BastDetailScreen> {
                               else
                                 ..._tandaTangan.map((t) {
                                   final hash = '${t['hash_integritas_dokumen'] ?? ''}';
-                                  final waktu = '${t['waktu_tanda_tangan'] ?? ''}';
+                                  final waktu = t['waktu_tanda_tangan'] == null
+                                      ? ''
+                                      : formatTanggal(t['waktu_tanda_tangan'], jam: true);
                                   return Padding(
                                     padding: const EdgeInsets.only(top: 2),
                                     child: Text(

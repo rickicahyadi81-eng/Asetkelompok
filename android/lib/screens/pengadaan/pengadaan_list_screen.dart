@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import '../../core/utils/format_tanggal.dart';
 import '../../core/constants/api_endpoints.dart';
 import '../../core/constants/colors.dart';
 import '../../core/providers/auth_provider.dart';
@@ -217,7 +218,7 @@ class _PengadaanListScreenState extends State<PengadaanListScreen> {
             const Divider(),
             _buildDetailRow('Unit Kantor', item.namaKantor ?? '-'),
             _buildDetailRow('Pengaju (Manajer)', item.namaPengaju ?? '-'),
-            _buildDetailRow('Tanggal Diajukan', item.tanggalPengajuan),
+            _buildDetailRow('Tanggal Diajukan', formatTanggal(item.tanggalPengajuan)),
             _buildDetailRow('Estimasi Biaya', _currencyFormatter.format(item.estimasiTotalBiaya), isAccent: true),
             const SizedBox(height: 10),
             const Text('Deskripsi Kebutuhan:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey)),
