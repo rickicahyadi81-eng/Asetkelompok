@@ -125,10 +125,21 @@ class AuthProvider extends ChangeNotifier {
       final fbUser = await _firebaseService.signInFirebaseEmailSilent(email, kataSandi);
       if (fbUser == null) {
         _errorMessage = errorMysql;
+      } else if (!fbUser.emailVerified) {
+        // Server menolak email yang belum diverifikasi, jadi kirim ulang tautannya dari sini.
+        await fbUser.sendEmailVerification();
+        await _firebaseService.signOut();
+        _errorMessage = 'Email belum diverifikasi. Tautan verifikasi baru sudah dikirim ke $email, '
+            'periksa juga folder Spam.';
       } else {
         await _syncFirebaseUserToSession(fbUser);
         berhasil = true;
       }
+    } on FirebaseAuthException catch (e) {
+      await _firebaseService.signOut();
+      _errorMessage = e.code == 'too-many-requests'
+          ? 'Terlalu sering meminta tautan verifikasi. Coba lagi beberapa menit lagi.'
+          : (e.message ?? 'Gagal mengirim tautan verifikasi.');
     } catch (e) {
       _errorMessage = e.toString();
     }
