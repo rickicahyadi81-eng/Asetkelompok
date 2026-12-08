@@ -24,6 +24,8 @@ class ApiEndpoints {
   // Auth
   static String get login => '$baseUrl/auth/login';
   static String get firebaseSync => '$baseUrl/auth/firebase-sync';
+  static String get gantiKataSandi => '$baseUrl/auth/kata-sandi';
+  static String get perangkatFcm => '$baseUrl/perangkat-fcm';
   static String get profil => '$baseUrl/auth/profil';
   static String get logout => '$baseUrl/auth/logout';
 
