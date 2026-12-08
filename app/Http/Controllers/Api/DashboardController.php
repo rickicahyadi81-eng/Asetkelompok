@@ -164,6 +164,29 @@ class DashboardController extends Controller
                 ->get();
         }
 
+        // Ringkasan aset dan aset terbaru untuk kartu Beranda (semua peran)
+        $asetScope = Aset::query();
+        if ($kodePeran !== 'admin' && !$isPusat) {
+            $asetScope->where('kantor_id', $kantorId);
+        }
+
+        $data['statistik'] = array_merge([
+            'total_aset' => (clone $asetScope)->count(),
+            'total_aset_aktif' => (clone $asetScope)->where('status_operasional', 'aktif')->count(),
+            'total_nilai_perolehan' => (float) (clone $asetScope)->sum('nilai_perolehan'),
+        ], $data['statistik'] ?? []);
+
+        $data['aset_terbaru'] = (clone $asetScope)
+            ->orderByDesc('id')
+            ->take(3)
+            ->get()
+            ->map(fn($a) => [
+                'id' => $a->id,
+                'nama_aset' => $a->nama_aset,
+                'kode_aset' => $a->nomor_index,
+                'kondisi' => $a->kondisi,
+            ]);
+
         return response()->json([
             'status' => 'success',
             'pesan' => 'Data dashboard berhasil dimuat.',

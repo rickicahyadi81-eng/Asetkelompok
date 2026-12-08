@@ -78,6 +78,7 @@ Route::prefix('v1')->group(function () {
         // Penugasan Staf & Validasi Manajer
         Route::get('/penugasan', [PenugasanController::class, 'index']);
         Route::post('/penugasan', [PenugasanController::class, 'store'])->middleware('peran:admin,manajer');
+        Route::get('/penugasan/{id}', [PenugasanController::class, 'show'])->whereNumber('id');
         Route::post('/penugasan/{id}/kerjakan', [PenugasanController::class, 'kerjakan']);
         Route::post('/penugasan/{id}/kirim-validasi', [PenugasanController::class, 'kirimValidasi']);
         Route::post('/penugasan/{id}/validasi', [PenugasanController::class, 'validasi'])->middleware('peran:admin,manajer');
@@ -95,6 +96,7 @@ Route::prefix('v1')->group(function () {
         // Berita Acara Serah Terima (BAST) & Tanda Tangan Elektronik
         Route::get('/bast', [BastController::class, 'index']);
         Route::post('/bast', [BastController::class, 'store']);
+        Route::get('/bast/{id}', [BastController::class, 'show'])->whereNumber('id');
         Route::post('/bast/{id}/tanda-tangan', [BastController::class, 'tandaTangan']);
         Route::post('/bast/{id}/sahkan', [BastController::class, 'sahkan'])->middleware('peran:admin,manajer');
         Route::get('/bast/{id}/cetak-pdf', [BastController::class, 'cetakPdf']);
