@@ -45,6 +45,8 @@ class FirebaseSyncTest extends TestCase
         $this->seed();
 
         $this->sync('admin@siaset.com', true)->assertOk()->assertJsonStructure(['data' => ['token']]);
+
+        $this->assertDatabaseHas('pengguna', ['email' => 'admin@siaset.com', 'firebase_uid' => 'uid-uji']);
     }
 
     public function test_daftar_akun_baru_tetap_bisa_sebelum_verifikasi(): void
@@ -54,6 +56,6 @@ class FirebaseSyncTest extends TestCase
         $this->sync('baru@contoh.test', false, ['daftar' => true, 'nama' => 'Akun Baru'])
             ->assertStatus(202);
 
-        $this->assertDatabaseHas('pengguna', ['email' => 'baru@contoh.test', 'status_aktif' => false]);
+        $this->assertDatabaseHas('pengguna', ['email' => 'baru@contoh.test', 'status_aktif' => false, 'firebase_uid' => 'uid-uji']);
     }
 }
