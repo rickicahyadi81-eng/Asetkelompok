@@ -110,37 +110,77 @@ asetkelompok/
 
 ## 🚀 Panduan Instalasi & Menjalankan Proyek
 
-### A. Menjalankan Backend RESTful API (Laravel 12)
+**Yang perlu terpasang:** Git, PHP 8.2+ dengan Composer, MySQL, Flutter SDK, dan Android Studio (untuk emulator).
+
+### 0. Ambil kode
 ```bash
-# 1. Masuk ke direktori root proyek
-cd asetkelompok
+git clone https://github.com/rickicahyadi81-eng/Asetkelompok.git
+cd Asetkelompok
 
-# 2. Instal dependensi PHP
+# Kode Tugas Pertemuan 10. Lewati baris ini kalau Pull Request-nya sudah di-merge ke main.
+git checkout feat/firebase-backend-100
+```
+
+### A. Menjalankan Backend RESTful API (Laravel 12)
+
+Nyalakan MySQL, lalu buat database kosong:
+```bash
+mysql -u root -p -e "CREATE DATABASE asetkelompok;"
+```
+
+Instal dependensi dan siapkan konfigurasi:
+```bash
 composer install
-
-# 3. Salin konfigurasi environment & buat app key
 cp .env.example .env
 php artisan key:generate
+```
 
-# 4. Jalankan migrasi dan seeder data awal
+> **Penting:** `.env.example` masih memakai SQLite. Buka `.env`, ganti `DB_CONNECTION` menjadi `mysql`, hapus tanda `#` pada baris `DB_*`, lalu sesuaikan:
+> ```ini
+> DB_CONNECTION=mysql
+> DB_HOST=127.0.0.1
+> DB_PORT=3306
+> DB_DATABASE=asetkelompok
+> DB_USERNAME=root
+> DB_PASSWORD=
+> ```
+
+Buat tabel, isi data awal, lalu jalankan server:
+```bash
 php artisan migrate --seed
-
-# 5. Jalankan server lokal Laravel pada port 8000
+php artisan storage:link
 php artisan serve --host=0.0.0.0 --port=8000
 ```
 
-### B. Menjalankan Aplikasi Mobile (Flutter)
+### B. Konfigurasi Firebase
+
+File `google-services.json` tidak disimpan di repositori. Minta ke ketua kelompok atau unduh dari Firebase Console (project `si-aset-kelompok1`, Project settings → aplikasi Android), lalu taruh di:
+```
+android/android/app/google-services.json
+```
+Jangan di-commit.
+
+Login dengan Google hanya jalan kalau SHA-1 laptop yang dipakai sudah didaftarkan di Firebase. Lihat SHA-1 laptop dengan:
 ```bash
-# 1. Masuk ke direktori aplikasi Flutter
+keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android
+```
+Tanpa itu, gunakan tombol akun demo atau login email.
+
+Opsional di `.env`: `FIREBASE_CREDENTIALS` (path file service account) agar server bisa mengirim push. Email notifikasi memakai `MAIL_MAILER=log`, jadi isinya tercatat di `storage/logs/laravel.log`.
+
+### C. Menjalankan Aplikasi Mobile (Flutter)
+
+Buka terminal baru (server Laravel tetap menyala), nyalakan emulator Android, lalu:
+```bash
 cd android
-
-# 2. Unduh seluruh paket dependensi
 flutter pub get
-
-# 3. Jalankan aplikasi utama
 flutter run
+```
 
-# Atau jalankan galeri pratinjau seluruh 18 layar UI secara langsung:
+Di emulator, aplikasi menghubungi server lewat `http://10.0.2.2:8000`. Untuk HP fisik, ketuk tulisan `Server: …` di bagian bawah layar Login, lalu isi `http://<IP-laptop>:8000/api/v1`.
+
+```bash
+# Galeri pratinjau layar UI tanpa backend
 flutter run -t lib/figma_ui_exporter.dart
 ```
 
