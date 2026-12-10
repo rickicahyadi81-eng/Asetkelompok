@@ -22,6 +22,7 @@ Perubahan penting per pertemuan, terbaru di atas. Rincian tiap pertemuan ada di 
 - `POST /api/v1/auth/firebase-sync` memverifikasi Firebase ID token. Email yang belum terdaftar ditolak, dan akun dari Daftar Akun menunggu aktivasi admin (`f2286bf`).
 
 ### Diperbaiki
+- Notifikasi "Akun Google Terhubung" baru dikirim setelah server menerima akun; sebelumnya muncul juga saat login ditolak.
 - Beranda menampilkan satu header (sebelumnya ganda) dengan inisial dan jumlah notifikasi dari data.
 - Tanggal tampil dalam format Indonesia, teks Profil tidak terpotong, ikon status bar terlihat.
 - `firebase_uid` kini benar-benar tersimpan, dan email verifikasi bisa dikirim ulang saat login.

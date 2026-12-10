@@ -162,6 +162,8 @@ class AuthProvider extends ChangeNotifier {
         nama: fbUser.displayName,
         nomorTelepon: fbUser.phoneNumber,
       );
+      // Baru sampai sini bila backend menerima akun; kegagalan sudah melempar error.
+      unawaited(_firebaseService.notifikasiAkunGoogleBaru(fbUser));
       _isLoading = false;
       notifyListeners();
       return true;
