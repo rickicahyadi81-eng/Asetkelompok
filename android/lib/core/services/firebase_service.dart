@@ -122,6 +122,26 @@ class FirebaseService {
     } catch (_) {}
   }
 
+  bool _akunGoogleBaru = false;
+
+  /// Panggil hanya setelah backend menerima akun, agar akun yang ditolak
+  /// tidak mendapat pesan "akun Anda aktif".
+  Future<void> notifikasiAkunGoogleBaru(User user) async {
+    if (!_akunGoogleBaru) return;
+    _akunGoogleBaru = false;
+    try {
+      await kirimNotifikasiFirebase(
+        judul: 'Akun Google Terhubung',
+        pesan: 'Selamat datang ${user.displayName ?? user.email}, akun Google Anda aktif di SI-ASET Mobile.',
+        tipe: 'autentikasi',
+        targetEmail: user.email ?? 'semua',
+        pengirim: 'Firebase Auth',
+      );
+    } catch (_) {
+      // Notifikasi opsional; login sudah berhasil.
+    }
+  }
+
   Future<User> signInWithGoogle() async {
     await initialize();
     if (!_isInitialized) {
@@ -158,15 +178,7 @@ class FirebaseService {
         metode: 'google',
       );
 
-      if (userCredential.additionalUserInfo?.isNewUser == true) {
-        await kirimNotifikasiFirebase(
-          judul: 'Akun Google Terhubung',
-          pesan: 'Selamat datang ${user.displayName ?? user.email}, akun Google Anda aktif di SI-ASET Mobile.',
-          tipe: 'autentikasi',
-          targetEmail: user.email ?? 'semua',
-          pengirim: 'Firebase Auth',
-        );
-      }
+      _akunGoogleBaru = userCredential.additionalUserInfo?.isNewUser == true;
 
       return user;
     } on GoogleSignInException catch (e) {

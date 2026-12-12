@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../constants/api_endpoints.dart';
@@ -14,11 +15,14 @@ class AuthProvider extends ChangeNotifier {
   PenggunaModel? _pengguna;
   bool _isLoading = true;
   String? _errorMessage;
+  String? _infoMessage;
 
   PenggunaModel? get pengguna => _pengguna;
   bool get isLoading => _isLoading;
   bool get isAuthenticated => _pengguna != null;
   String? get errorMessage => _errorMessage;
+  /// Pesan non-error terakhir (mis. pendaftaran menunggu aktivasi admin).
+  String? get infoMessage => _infoMessage;
 
   AuthProvider() {
     loadStoredSession();
@@ -65,6 +69,7 @@ class AuthProvider extends ChangeNotifier {
   Future<bool> login(String identitas, String kataSandi) async {
     _isLoading = true;
     _errorMessage = null;
+    _infoMessage = null;
     notifyListeners();
 
     try {
@@ -87,6 +92,7 @@ class AuthProvider extends ChangeNotifier {
           // Fallback in-memory jika native plugin belum terkompilasi
         }
 
+        unawaited(_daftarkanPerangkatFcm());
         unawaited(_firebaseService.signInFirebaseEmailSilent(identitas.trim(), kataSandi));
         unawaited(
           _firebaseService.catatAktivitasFirebase(
@@ -108,27 +114,56 @@ class AuthProvider extends ChangeNotifier {
         return false;
       }
     } catch (e) {
-      _errorMessage = e.toString();
-      _isLoading = false;
-      notifyListeners();
-      return false;
+      // Akun hasil Daftar Akun menyimpan kata sandinya di Firebase, bukan di MySQL.
+      return _loginEmailFirebase(identitas.trim(), kataSandi, e.toString());
     }
   }
+
+  Future<bool> _loginEmailFirebase(String email, String kataSandi, String errorMysql) async {
+    var berhasil = false;
+    try {
+      final fbUser = await _firebaseService.signInFirebaseEmailSilent(email, kataSandi);
+      if (fbUser == null) {
+        _errorMessage = errorMysql;
+      } else if (!fbUser.emailVerified) {
+        // Server menolak email yang belum diverifikasi, jadi kirim ulang tautannya dari sini.
+        await fbUser.sendEmailVerification();
+        await _firebaseService.signOut();
+        _errorMessage = 'Email belum diverifikasi. Tautan verifikasi baru sudah dikirim ke $email, '
+            'periksa juga folder Spam.';
+      } else {
+        await _syncFirebaseUserToSession(fbUser);
+        berhasil = true;
+      }
+    } on FirebaseAuthException catch (e) {
+      await _firebaseService.signOut();
+      _errorMessage = e.code == 'too-many-requests'
+          ? 'Terlalu sering meminta tautan verifikasi. Coba lagi beberapa menit lagi.'
+          : (e.message ?? 'Gagal mengirim tautan verifikasi.');
+    } catch (e) {
+      _errorMessage = e.toString();
+    }
+    _isLoading = false;
+    notifyListeners();
+    return berhasil;
+  }
+
 
   Future<bool> loginWithGoogle() async {
     _isLoading = true;
     _errorMessage = null;
+    _infoMessage = null;
     notifyListeners();
 
     try {
       final fbUser = await _firebaseService.signInWithGoogle();
       await _syncFirebaseUserToSession(
-        uid: fbUser.uid,
-        email: fbUser.email ?? '',
-        nama: fbUser.displayName ?? (fbUser.email?.split('@').first ?? 'Pengguna Google'),
-        metode: 'google',
+        fbUser,
+        nama: fbUser.displayName,
         nomorTelepon: fbUser.phoneNumber,
       );
+      // Baru sampai sini bila backend menerima akun; kegagalan sudah melempar error.
+      unawaited(_firebaseService.notifikasiAkunGoogleBaru(fbUser));
       _isLoading = false;
       notifyListeners();
       return true;
@@ -149,6 +184,7 @@ class AuthProvider extends ChangeNotifier {
   }) async {
     _isLoading = true;
     _errorMessage = null;
+    _infoMessage = null;
     notifyListeners();
 
     try {
@@ -160,15 +196,17 @@ class AuthProvider extends ChangeNotifier {
         nomorTelepon: nomorTelepon,
       );
 
-      await _syncFirebaseUserToSession(
-        uid: fbUser.uid,
-        email: email.trim(),
+      final menungguAktivasi = await _syncFirebaseUserToSession(
+        fbUser,
         nama: nama.trim(),
-        metode: 'firebase_register',
         nip: nip,
         nomorTelepon: nomorTelepon,
-        kataSandi: kataSandi,
+        daftar: true,
       );
+      if (menungguAktivasi) {
+        // Akun belum aktif: jangan tinggalkan sesi Firebase yang setengah jalan.
+        await _firebaseService.signOut();
+      }
 
       _isLoading = false;
       notifyListeners();
@@ -183,63 +221,73 @@ class AuthProvider extends ChangeNotifier {
 
   Future<void> lupaPassword(String email) async {
     _errorMessage = null;
+    _infoMessage = null;
     await _firebaseService.sendPasswordResetEmail(email);
   }
 
-  Future<void> _syncFirebaseUserToSession({
-    required String uid,
-    required String email,
-    required String nama,
-    required String metode,
+  /// Tukar Firebase ID token dengan token Sanctum dari backend.
+  /// Mengembalikan true bila akun baru terdaftar tetapi menunggu aktivasi admin.
+  /// Bila backend menolak (email tidak terdaftar, akun nonaktif, token invalid),
+  /// sesi Firebase ditutup dan error diteruskan ke layar.
+  Future<bool> _syncFirebaseUserToSession(
+    User fbUser, {
+    String? nama,
     String? nip,
     String? nomorTelepon,
-    String? kataSandi,
+    bool daftar = false,
   }) async {
-    try {
-      final payload = <String, dynamic>{
-        'email': email,
-        'nama': nama,
-        'firebase_uid': uid,
-        'metode': metode,
-      };
-      if (nip != null && nip.trim().isNotEmpty) payload['nip'] = nip.trim();
-      if (nomorTelepon != null && nomorTelepon.trim().isNotEmpty) {
-        payload['nomor_telepon'] = nomorTelepon.trim();
-      }
-      if (kataSandi != null && kataSandi.isNotEmpty) {
-        payload['kata_sandi'] = kataSandi;
-      }
-
-      final res = await _apiService.post(ApiEndpoints.firebaseSync, payload);
-      if (res['status'] == 'success' && res['data'] != null) {
-        final token = res['data']['token']?.toString();
-        final userData = res['data']['pengguna'] as Map<String, dynamic>;
-        await _apiService.setToken(token);
-        _pengguna = PenggunaModel.fromJson(userData);
-      } else {
-        throw res['pesan'] ?? 'Gagal sinkronisasi ke backend MySQL.';
-      }
-    } catch (_) {
-      // Fallback sesi lokal dari kredensial Firebase jika server lokal sedang tidak aktif
-      _pengguna = PenggunaModel(
-        id: DateTime.now().millisecondsSinceEpoch % 100000,
-        nip: (nip != null && nip.trim().isNotEmpty)
-            ? nip.trim()
-            : 'FB-${uid.substring(0, uid.length >= 8 ? 8 : uid.length).toUpperCase()}',
-        nama: nama,
-        email: email,
-        nomorTelepon: nomorTelepon,
-        peran: PeranModel(id: 4, kode: 'staf', nama: 'Staf Operasional & Teknisi'),
-        kantor: KantorModel(id: 1, kode: '17000', nama: 'Kantor Pusat Jakarta', jenis: 'pusat'),
-        divisi: DivisiModel(id: 2, kode: '17002', nama: 'Divisi Teknologi Informasi & Jaringan'),
-        hakAkses: const ['lihat_aset', 'laksanakan_tugas', 'buat_bast'],
-      );
+    final idToken = await fbUser.getIdToken(true);
+    if (idToken == null || idToken.isEmpty) {
+      throw 'Gagal mengambil token Firebase. Silakan coba lagi.';
     }
+
+    final payload = <String, dynamic>{'id_token': idToken, 'daftar': daftar};
+    if (nama != null && nama.trim().isNotEmpty) payload['nama'] = nama.trim();
+    if (nip != null && nip.trim().isNotEmpty) payload['nip'] = nip.trim();
+    if (nomorTelepon != null && nomorTelepon.trim().isNotEmpty) {
+      payload['nomor_telepon'] = nomorTelepon.trim();
+    }
+
+    final Map<String, dynamic> res;
+    try {
+      res = await _apiService.post(ApiEndpoints.firebaseSync, payload);
+    } catch (e) {
+      await _firebaseService.signOut();
+      rethrow;
+    }
+
+    final data = res['data'];
+    if (res['status'] != 'success' || data is! Map) {
+      await _firebaseService.signOut();
+      throw res['pesan'] ?? 'Gagal sinkronisasi akun Firebase dengan server.';
+    }
+
+    if (data['menunggu_aktivasi'] == true) {
+      _infoMessage = res['pesan']?.toString();
+      return true;
+    }
+
+    await _apiService.setToken(data['token']?.toString());
+    _pengguna = PenggunaModel.fromJson(Map<String, dynamic>.from(data['pengguna'] as Map));
 
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('user_data', jsonEncode(_pengguna!.toJson()));
     } catch (_) {}
+
+    unawaited(_daftarkanPerangkatFcm());
+    return false;
+  }
+
+  /// Kirim token FCM perangkat ke backend agar Laravel bisa mengirim push.
+  Future<void> _daftarkanPerangkatFcm() async {
+    final token = _firebaseService.fcmToken;
+    if (token == null || token.isEmpty) return;
+    try {
+      await _apiService.post(ApiEndpoints.perangkatFcm, {'token': token, 'platform': 'android'});
+    } catch (_) {
+      // Push opsional; login tetap berhasil walau pendaftaran perangkat gagal.
+    }
   }
 
   Future<void> logout() async {
@@ -247,6 +295,10 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
+      final fcmToken = _firebaseService.fcmToken;
+      if (fcmToken != null && fcmToken.isNotEmpty) {
+        await _apiService.delete(ApiEndpoints.perangkatFcm, {'token': fcmToken});
+      }
       await _apiService.post(ApiEndpoints.logout, {});
     } catch (_) {
       // Abaikan jika network error saat logout

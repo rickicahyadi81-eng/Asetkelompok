@@ -1,7 +1,12 @@
+import 'dart:convert';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:http/http.dart' as http;
 import 'package:printing/printing.dart';
 import 'package:provider/provider.dart';
+import '../../core/utils/format_tanggal.dart';
 import '../../core/constants/api_endpoints.dart';
 import '../../core/constants/colors.dart';
 import '../../core/providers/auth_provider.dart';
@@ -25,7 +30,8 @@ class _BastDetailScreenState extends State<BastDetailScreen> {
   bool _isLoading = false;
   bool _isDownloadingPdf = false;
   List<dynamic> _items = [];
-  Map<String, dynamic>? _tandaTangan;
+  List<dynamic> _tandaTangan = [];
+  final GlobalKey _signatureKey = GlobalKey();
   final List<Offset?> _signaturePoints = [];
   bool _hasDrawnSignature = false;
 
@@ -44,11 +50,76 @@ class _BastDetailScreenState extends State<BastDetailScreen> {
         setState(() {
           _bast = BastModel.fromJson(res['data']);
           _items = res['data']['detail'] ?? [];
-          _tandaTangan = res['data']['tanda_tangan'];
+          final ttd = res['data']['tanda_tangan'];
+          _tandaTangan = ttd is List ? ttd : [];
         });
       }
     } catch (_) {
       // Keep existing
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  /// Peran penanda tangan untuk pengguna yang sedang login pada BAST ini.
+  String? _peranPenandaTangan(dynamic pengguna) {
+    if (pengguna == null) return null;
+    final bolehSahkan = pengguna.isManajer || pengguna.isAdmin;
+    if (bolehSahkan && _bast.statusBast == 'menunggu_persetujuan_manajer') return 'manajer';
+    if (pengguna.id == _bast.pihakPenerimaId) return 'penerima';
+    if (pengguna.id == _bast.pihakPenyerahId) return 'penyerah';
+    if (pengguna.isManajer || pengguna.isAdmin) return 'manajer';
+    return null;
+  }
+
+  Future<String> _signatureToBase64() async {
+    final boundary = _signatureKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
+    final ui.Image image = await boundary.toImage(pixelRatio: 2.0);
+    final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+    return 'data:image/png;base64,${base64Encode(byteData!.buffer.asUint8List())}';
+  }
+
+  Future<void> _simpanTandaTangan(String? peran) async {
+    if (peran == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Anda bukan pihak dalam BAST ini.')),
+      );
+      return;
+    }
+    if (!_hasDrawnSignature) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Bubuhkan tanda tangan terlebih dahulu.')),
+      );
+      return;
+    }
+    setState(() => _isLoading = true);
+    try {
+      final gambar = await _signatureToBase64();
+      await _apiService.post(ApiEndpoints.bastTandaTangan(_bast.id), {
+        'peran_penanda_tangan': peran,
+        'gambar_tanda_tangan_base64': gambar,
+      });
+      if (peran == 'manajer') {
+        await _apiService.post(ApiEndpoints.bastSahkan(_bast.id), {'disetujui': true});
+      }
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(peran == 'manajer'
+              ? 'Tanda tangan manajer tersimpan, BAST disahkan'
+              : 'Tanda tangan $peran berhasil disimpan'),
+        ));
+        setState(() {
+          _signaturePoints.clear();
+          _hasDrawnSignature = false;
+        });
+      }
+      await _loadDetail();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal: $e'), backgroundColor: AppColors.statusDanger),
+        );
+      }
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -112,6 +183,8 @@ class _BastDetailScreenState extends State<BastDetailScreen> {
     final auth = context.watch<AuthProvider>();
     final pengguna = auth.pengguna;
     final isManajerOrAdmin = (pengguna?.isManajer ?? false) || (pengguna?.isAdmin ?? false);
+    final peran = _peranPenandaTangan(pengguna);
+    final sudahDisahkan = _bast.statusBast == 'selesai_disahkan';
 
     return Scaffold(
       appBar: AppBar(
@@ -162,7 +235,7 @@ class _BastDetailScreenState extends State<BastDetailScreen> {
                         ),
                         const SizedBox(height: 12),
                         const Divider(),
-                        _buildRow('Tanggal Dokumen', _bast.tanggalBast),
+                        _buildRow('Tanggal Dokumen', formatTanggal(_bast.tanggalBast)),
                         _buildRow('Unit Kantor', _bast.namaKantor ?? '-'),
                         _buildRow('Pihak Yang Menyerahkan', _bast.namaPenyerah ?? '-'),
                         _buildRow('Pihak Yang Menerima', _bast.namaPenerima ?? '-'),
@@ -184,9 +257,13 @@ class _BastDetailScreenState extends State<BastDetailScreen> {
                           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                         ),
                         const SizedBox(height: 2),
-                        const Text(
-                          'Silakan bubuhkan tanda tangan penerima di bawah ini',
-                          style: TextStyle(fontSize: 11, color: Colors.grey),
+                        Text(
+                          sudahDisahkan
+                              ? 'Dokumen sudah disahkan.'
+                              : peran == null
+                                  ? 'Hanya pihak penyerah, penerima, atau manajer yang dapat menandatangani.'
+                                  : 'Silakan bubuhkan tanda tangan Anda sebagai pihak $peran',
+                          style: const TextStyle(fontSize: 11, color: Colors.grey),
                         ),
                         const SizedBox(height: 12),
                         Container(
@@ -199,15 +276,14 @@ class _BastDetailScreenState extends State<BastDetailScreen> {
                           ),
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(12),
-                            child: GestureDetector(
+                            child: RepaintBoundary(
+                              key: _signatureKey,
+                              child: GestureDetector(
                               onPanUpdate: (details) {
-                                final RenderBox? box = context.findRenderObject() as RenderBox?;
-                                if (box != null) {
-                                  setState(() {
-                                    _signaturePoints.add(details.localPosition);
-                                    _hasDrawnSignature = true;
-                                  });
-                                }
+                                setState(() {
+                                  _signaturePoints.add(details.localPosition);
+                                  _hasDrawnSignature = true;
+                                });
                               },
                               onPanEnd: (_) => _signaturePoints.add(null),
                               child: CustomPaint(
@@ -221,13 +297,14 @@ class _BastDetailScreenState extends State<BastDetailScreen> {
                                             Icon(Icons.draw_outlined, color: Colors.grey.shade400, size: 28),
                                             const SizedBox(height: 4),
                                             Text(
-                                              '${_bast.namaPenerima ?? "Budi Santoso"} • Pihak Kedua',
+                                              '${pengguna?.nama ?? "-"} • ${peran ?? "bukan pihak BAST"}',
                                               style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
                                             ),
                                           ],
                                         ),
                                 ),
                               ),
+                            ),
                             ),
                           ),
                         ),
@@ -256,14 +333,16 @@ class _BastDetailScreenState extends State<BastDetailScreen> {
                             const SizedBox(width: 10),
                             Expanded(
                               child: ElevatedButton(
-                                onPressed: _approveBast,
+                                onPressed: (sudahDisahkan || peran == null || _isLoading)
+                                    ? null
+                                    : () => _simpanTandaTangan(peran),
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: AppColors.orangePrimary,
                                   padding: const EdgeInsets.symmetric(vertical: 12),
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                                 ),
-                                child: const Text(
-                                  'SIMPAN & SAHKAN',
+                                child: Text(
+                                  peran == 'manajer' ? 'SIMPAN & SAHKAN' : 'SIMPAN TTD',
                                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
                                 ),
                               ),
@@ -294,12 +373,27 @@ class _BastDetailScreenState extends State<BastDetailScreen> {
                             children: [
                               const Text('Integritas Tanda Tangan Elektronik', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.statusSuccess)),
                               const SizedBox(height: 2),
-                              Text(
-                                _tandaTangan != null
-                                    ? 'Ditandatangani oleh ${_tandaTangan!['penanda_tangan']?['nama'] ?? "Petugas"} (${_tandaTangan!['waktu_tanda_tangan'] ?? ""})'
-                                    : 'Dokumen tercatat resmi dalam sistem SI-ASET dengan hash audit.',
-                                style: const TextStyle(fontSize: 11),
-                              ),
+                              if (_tandaTangan.isEmpty)
+                                const Text(
+                                  'Belum ada tanda tangan elektronik pada dokumen ini.',
+                                  style: TextStyle(fontSize: 11),
+                                )
+                              else
+                                ..._tandaTangan.map((t) {
+                                  final hash = '${t['hash_integritas_dokumen'] ?? ''}';
+                                  final waktu = t['waktu_tanda_tangan'] == null
+                                      ? ''
+                                      : formatTanggal(t['waktu_tanda_tangan'], jam: true);
+                                  return Padding(
+                                    padding: const EdgeInsets.only(top: 2),
+                                    child: Text(
+                                      '${t['peran_penanda_tangan']}: ${t['penanda_tangan']?['nama'] ?? '-'}'
+                                      ' • ${waktu.length >= 16 ? waktu.substring(0, 16).replaceAll('T', ' ') : waktu}'
+                                      ' • SHA-256 ${hash.length > 12 ? hash.substring(0, 12) : hash}…',
+                                      style: const TextStyle(fontSize: 11),
+                                    ),
+                                  );
+                                }),
                             ],
                           ),
                         ),
@@ -360,7 +454,7 @@ class _BastDetailScreenState extends State<BastDetailScreen> {
                   ),
 
                   // Approval for Manager if waiting
-                  if (isManajerOrAdmin && (_bast.statusBast == 'menunggu_persetujuan' || _bast.statusBast == 'draft')) ...[
+                  if (isManajerOrAdmin && _bast.statusBast == 'menunggu_persetujuan_manajer') ...[
                     const SizedBox(height: 12),
                     ElevatedButton.icon(
                       onPressed: _approveBast,

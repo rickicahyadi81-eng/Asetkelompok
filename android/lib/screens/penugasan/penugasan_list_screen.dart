@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../core/utils/format_tanggal.dart';
 import '../../core/constants/api_endpoints.dart';
 import '../../core/constants/colors.dart';
 import '../../core/providers/auth_provider.dart';
@@ -58,7 +59,7 @@ class _PenugasanListScreenState extends State<PenugasanListScreen> {
             tanggalPenugasan: '14 Mar 2025',
             tenggatWaktu: '20 Mar',
             instruksi: 'Maintenance AC Central Lt.2',
-            statusPenugasan: 'dikerjakan',
+            statusPenugasan: 'sedang_dikerjakan',
             namaPemberi: 'Rahmat Hidayat',
             namaStaf: 'Budi Santoso',
             catatanPelaksanaan: 'Pembersihan filter & penambahan freon R32.',
@@ -150,13 +151,13 @@ class _PenugasanListScreenState extends State<PenugasanListScreen> {
                 const SizedBox(width: 6),
                 _buildStatusChip('Diberikan', 'diberikan'),
                 const SizedBox(width: 6),
-                _buildStatusChip('Dikerjakan', 'dikerjakan'),
+                _buildStatusChip('Dikerjakan', 'sedang_dikerjakan'),
                 const SizedBox(width: 6),
                 _buildStatusChip('Menunggu Validasi', 'menunggu_validasi'),
                 const SizedBox(width: 6),
                 _buildStatusChip('Selesai', 'selesai'),
                 const SizedBox(width: 6),
-                _buildStatusChip('Perlu Revisi', 'perlu_revisi'),
+                _buildStatusChip('Perlu Revisi', 'revisi'),
               ],
             ),
           ),
@@ -334,7 +335,7 @@ class _PenugasanListScreenState extends State<PenugasanListScreen> {
                     const SizedBox(width: 4),
                     Flexible(
                       child: Text(
-                        'Tenggat: ${task.tenggatWaktu}',
+                        'Tenggat: ${formatTanggal(task.tenggatWaktu)}',
                         style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,

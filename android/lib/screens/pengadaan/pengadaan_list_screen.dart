@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import '../../core/utils/format_tanggal.dart';
 import '../../core/constants/api_endpoints.dart';
 import '../../core/constants/colors.dart';
 import '../../core/providers/auth_provider.dart';
@@ -58,7 +59,7 @@ class _PengadaanListScreenState extends State<PengadaanListScreen> {
             alasanPengadaan: 'Ekspansi kapasitas data center',
             estimasiTotalBiaya: 85000000,
             tanggalPengajuan: '12 Mar 2025',
-            statusPengadaan: 'menunggu_persetujuan',
+            statusPengadaan: 'menunggu_persetujuan_kepala_kantor',
             namaKantor: 'Kantor Pusat Jakarta',
             namaPengaju: 'Budi Santoso',
           ),
@@ -146,8 +147,10 @@ class _PengadaanListScreenState extends State<PengadaanListScreen> {
                 await _apiService.post(
                   ApiEndpoints.pengadaanPutusan(item.id),
                   {
-                    'disetujui': disetujui,
-                    'catatan': catatanController.text,
+                    'keputusan': disetujui ? 'disetujui' : 'ditolak',
+                    'catatan': catatanController.text.trim().isEmpty
+                        ? (disetujui ? 'Disetujui Kepala Kantor.' : 'Ditolak Kepala Kantor.')
+                        : catatanController.text.trim(),
                   },
                 );
                 if (mounted) {
@@ -215,7 +218,7 @@ class _PengadaanListScreenState extends State<PengadaanListScreen> {
             const Divider(),
             _buildDetailRow('Unit Kantor', item.namaKantor ?? '-'),
             _buildDetailRow('Pengaju (Manajer)', item.namaPengaju ?? '-'),
-            _buildDetailRow('Tanggal Diajukan', item.tanggalPengajuan),
+            _buildDetailRow('Tanggal Diajukan', formatTanggal(item.tanggalPengajuan)),
             _buildDetailRow('Estimasi Biaya', _currencyFormatter.format(item.estimasiTotalBiaya), isAccent: true),
             const SizedBox(height: 10),
             const Text('Deskripsi Kebutuhan:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey)),
@@ -236,7 +239,7 @@ class _PengadaanListScreenState extends State<PengadaanListScreen> {
             const SizedBox(height: 20),
 
             // Approval Buttons for Kepala Kantor
-            if (canApprove && item.statusPengadaan == 'menunggu_persetujuan') ...[
+            if (canApprove && item.statusPengadaan == 'menunggu_persetujuan_kepala_kantor') ...[
               Row(
                 children: [
                   Expanded(
@@ -313,7 +316,7 @@ class _PengadaanListScreenState extends State<PengadaanListScreen> {
               children: [
                 _buildStatusChip('Semua', 'semua'),
                 const SizedBox(width: 6),
-                _buildStatusChip('Menunggu Persetujuan', 'menunggu_persetujuan'),
+                _buildStatusChip('Menunggu Persetujuan', 'menunggu_persetujuan_kepala_kantor'),
                 const SizedBox(width: 6),
                 _buildStatusChip('Disetujui', 'disetujui'),
                 const SizedBox(width: 6),
@@ -438,7 +441,7 @@ class _PengadaanListScreenState extends State<PengadaanListScreen> {
               ),
             ],
           ),
-          if (canApprove && item.statusPengadaan == 'menunggu_persetujuan') ...[
+          if (canApprove && item.statusPengadaan == 'menunggu_persetujuan_kepala_kantor') ...[
             const SizedBox(height: 12),
             Row(
               children: [

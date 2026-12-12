@@ -50,6 +50,25 @@ class PenugasanController extends Controller
     }
 
     /**
+     * Detail satu penugasan (dipakai layar detail untuk memuat ulang status terbaru).
+     */
+    public function show(Request $request, $id): JsonResponse
+    {
+        $pengguna = $request->user();
+        $tugas = PenugasanStaf::with(['pemberiTugas', 'stafPelaksana', 'kantor', 'detail.aset', 'lampiran'])->findOrFail($id);
+
+        if ($pengguna->memilikiPeran('staf') && $tugas->staf_pelaksana_id !== $pengguna->id) {
+            return response()->json(['status' => 'error', 'pesan' => 'Akses ditolak.'], 403);
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'pesan' => 'Detail penugasan berhasil diambil.',
+            'data' => $tugas,
+        ]);
+    }
+
+    /**
      * Buat penugasan baru dari Manajer kepada Staf.
      */
     public function store(Request $request): JsonResponse

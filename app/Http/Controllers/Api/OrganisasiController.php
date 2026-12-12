@@ -93,4 +93,49 @@ class OrganisasiController extends Controller
 
         return response()->json(['status' => 'success', 'pesan' => 'Divisi berhasil ditambahkan.', 'data' => $divisi], 201);
     }
+
+    public function updateKantor(Request $request, $id): JsonResponse
+    {
+        $kantor = Kantor::findOrFail($id);
+        $validator = Validator::make($request->all(), [
+            'kode_kantor' => 'sometimes|required|string|max:30|unique:kantor,kode_kantor,' . $kantor->id,
+            'nama_kantor' => 'sometimes|required|string|max:150',
+            'jenis_kantor' => 'sometimes|required|in:pusat,cabang,unit_pembantu',
+            'induk_kantor_id' => 'nullable|exists:kantor,id|not_in:' . $kantor->id,
+            'alamat' => 'nullable|string',
+            'nomor_telepon' => 'nullable|string|max:30',
+            'email' => 'nullable|email|max:100',
+            'status_aktif' => 'sometimes|boolean',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['status' => 'error', 'pesan' => 'Validasi gagal.', 'errors' => $validator->errors()], 422);
+        }
+
+        $kantor->update($validator->validated());
+        AuditLogService::catat('Organisasi', 'update', "Ubah kantor [{$kantor->kode_kantor}] {$kantor->nama_kantor}");
+
+        return response()->json(['status' => 'success', 'pesan' => 'Data kantor berhasil diperbarui.', 'data' => $kantor]);
+    }
+
+    public function updateDivisi(Request $request, $id): JsonResponse
+    {
+        $divisi = Divisi::findOrFail($id);
+        $validator = Validator::make($request->all(), [
+            'kode_divisi' => 'sometimes|required|string|max:30|unique:divisi,kode_divisi,' . $divisi->id,
+            'nama_divisi' => 'sometimes|required|string|max:150',
+            'kantor_id' => 'sometimes|required|exists:kantor,id',
+            'induk_divisi_id' => 'nullable|exists:divisi,id|not_in:' . $divisi->id,
+            'status_aktif' => 'sometimes|boolean',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['status' => 'error', 'pesan' => 'Validasi gagal.', 'errors' => $validator->errors()], 422);
+        }
+
+        $divisi->update($validator->validated());
+        AuditLogService::catat('Organisasi', 'update', "Ubah divisi [{$divisi->kode_divisi}] {$divisi->nama_divisi}");
+
+        return response()->json(['status' => 'success', 'pesan' => 'Data divisi berhasil diperbarui.', 'data' => $divisi]);
+    }
 }

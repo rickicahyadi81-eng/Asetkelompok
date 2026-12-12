@@ -213,6 +213,10 @@ class _LaporanScreenState extends State<LaporanScreen> {
     final totalPerolehan = double.tryParse(_summary?['total_nilai_perolehan']?.toString() ?? '0') ?? 0.0;
     final totalPenyusutan = double.tryParse(_summary?['total_akumulasi_penyusutan']?.toString() ?? '0') ?? 0.0;
     final totalNilaiBuku = double.tryParse(_summary?['total_nilai_buku']?.toString() ?? '0') ?? 0.0;
+    final List<dynamic> distribusi = _summary?['distribusi_kategori'] is List ? _summary!['distribusi_kategori'] : [];
+    final int totalKategori = distribusi.fold<int>(0, (a, e) => a + (int.tryParse('${e['jumlah']}') ?? 0));
+    final Map<String, dynamic> kondisi = _summary?['kondisi'] is Map ? Map<String, dynamic>.from(_summary!['kondisi']) : {};
+    final List<dynamic> penyusutan = _summary?['penyusutan_aset'] is List ? _summary!['penyusutan_aset'] : [];
 
     return Scaffold(
       appBar: AppBar(
@@ -252,41 +256,46 @@ class _LaporanScreenState extends State<LaporanScreen> {
                               style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
                             ),
                             const SizedBox(height: 12),
-                            const Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text('Elektronik & IT (65%)', style: TextStyle(fontSize: 12)),
-                                Text('92 Unit', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                              ],
-                            ),
-                            const SizedBox(height: 6),
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(4),
-                              child: LinearProgressIndicator(
-                                value: 0.65,
-                                minHeight: 8,
-                                backgroundColor: Colors.grey.shade200,
-                                valueColor: const AlwaysStoppedAnimation<Color>(AppColors.orangePrimary),
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            const Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text('Kendaraan Dinas (25%)', style: TextStyle(fontSize: 12)),
-                                Text('35 Unit', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                              ],
-                            ),
-                            const SizedBox(height: 6),
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(4),
-                              child: LinearProgressIndicator(
-                                value: 0.25,
-                                minHeight: 8,
-                                backgroundColor: Colors.grey.shade200,
-                                valueColor: const AlwaysStoppedAnimation<Color>(AppColors.navyPrimary),
-                              ),
-                            ),
+                            if (distribusi.isEmpty)
+                              const Text('Belum ada data kategori.', style: TextStyle(fontSize: 12, color: Colors.grey))
+                            else
+                              ...distribusi.asMap().entries.map((e) {
+                                final jumlah = int.tryParse('${e.value['jumlah']}') ?? 0;
+                                final rasio = totalKategori > 0 ? jumlah / totalKategori : 0.0;
+                                return Padding(
+                                  padding: const EdgeInsets.only(bottom: 10),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              '${e.value['nama_kategori']} (${(rasio * 100).round()}%)',
+                                              style: const TextStyle(fontSize: 12),
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                          Text('$jumlah Unit', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 6),
+                                      ClipRRect(
+                                        borderRadius: BorderRadius.circular(4),
+                                        child: LinearProgressIndicator(
+                                          value: rasio,
+                                          minHeight: 8,
+                                          backgroundColor: Colors.grey.shade200,
+                                          valueColor: AlwaysStoppedAnimation<Color>(
+                                            e.key.isEven ? AppColors.orangePrimary : AppColors.navyPrimary,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              }),
                           ],
                         ),
                       ),
@@ -309,27 +318,27 @@ class _LaporanScreenState extends State<LaporanScreen> {
                               children: [
                                 Column(
                                   children: [
-                                    const Text(
-                                      '120',
-                                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.statusSuccess),
+                                    Text(
+                                      '${(kondisi['sangat_baik'] ?? 0) + (kondisi['baik'] ?? 0)}',
+                                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.statusSuccess),
                                     ),
                                     Text('Baik', style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
                                   ],
                                 ),
                                 Column(
                                   children: [
-                                    const Text(
-                                      '18',
-                                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.statusWarning),
+                                    Text(
+                                      '${kondisi['rusak_ringan'] ?? 0}',
+                                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.statusWarning),
                                     ),
                                     Text('Rusak Ringan', style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
                                   ],
                                 ),
                                 Column(
                                   children: [
-                                    const Text(
-                                      '4',
-                                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.statusDanger),
+                                    Text(
+                                      '${(kondisi['rusak_berat'] ?? 0) + (kondisi['tidak_ekonomis'] ?? 0)}',
+                                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.statusDanger),
                                     ),
                                     Text('Rusak Berat', style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
                                   ],
@@ -453,7 +462,7 @@ class _LaporanScreenState extends State<LaporanScreen> {
                                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                                 ),
                                 Text(
-                                  'Garis Lurus (20%)',
+                                  '5 nilai perolehan terbesar',
                                   style: TextStyle(fontSize: 11, color: Colors.grey),
                                 ),
                               ],
@@ -482,11 +491,17 @@ class _LaporanScreenState extends State<LaporanScreen> {
                               ),
                             ),
                             const SizedBox(height: 6),
-                            _buildDepreciationRow('Dell XPS 15', 'Rp 32.000.000', 'Rp 25.600.000'),
-                            const Divider(height: 12),
-                            _buildDepreciationRow('Honda HR-V', 'Rp 385.000.000', 'Rp 308.000.000'),
-                            const Divider(height: 12),
-                            _buildDepreciationRow('MacBook Pro', 'Rp 24.500.000', 'Rp 19.600.000'),
+                            if (penyusutan.isEmpty)
+                              const Text('Belum ada data aset.', style: TextStyle(fontSize: 12, color: Colors.grey))
+                            else
+                              for (var i = 0; i < penyusutan.length; i++) ...[
+                                if (i > 0) const Divider(height: 12),
+                                _buildDepreciationRow(
+                                  '${penyusutan[i]['nama_aset']}',
+                                  _currencyFormatter.format(double.tryParse('${penyusutan[i]['nilai_perolehan']}') ?? 0),
+                                  _currencyFormatter.format(double.tryParse('${penyusutan[i]['nilai_buku_saat_ini']}') ?? 0),
+                                ),
+                              ],
                           ],
                         ),
                       ),

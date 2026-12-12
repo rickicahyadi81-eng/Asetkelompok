@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import '../../core/utils/format_tanggal.dart';
 import '../../core/constants/api_endpoints.dart';
 import '../../core/constants/colors.dart';
 import '../../core/providers/auth_provider.dart';
@@ -317,7 +318,7 @@ class _AsetDetailScreenState extends State<AsetDetailScreen> {
                           _buildFinancialTile('Nilai Buku Saat Ini', _currencyFormatter.format(_aset.nilaiBukuSaatIni), AppColors.statusSuccess, isBold: true),
                         ],
                         const SizedBox(height: 6),
-                        _buildInfoRow('Tanggal Perolehan', _aset.tanggalPerolehan),
+                        _buildInfoRow('Tanggal Perolehan', formatTanggal(_aset.tanggalPerolehan)),
                       ],
                     ),
                   ),
@@ -495,7 +496,7 @@ class _AsetDetailScreenState extends State<AsetDetailScreen> {
                 (r['jenis_kegiatan'] ?? 'perubahan').toString().toUpperCase().replaceAll('_', ' '),
                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: AppColors.orangePrimary),
               ),
-              Text(r['tanggal_perubahan'] ?? '', style: const TextStyle(fontSize: 10, color: Colors.grey)),
+              Text(formatTanggal(r['tanggal_perubahan']), style: const TextStyle(fontSize: 10, color: Colors.grey)),
             ],
           ),
           const SizedBox(height: 4),

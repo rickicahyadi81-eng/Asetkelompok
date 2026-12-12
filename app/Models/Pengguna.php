@@ -20,6 +20,7 @@ class Pengguna extends Authenticatable
         'nip',
         'nama',
         'email',
+        'firebase_uid',
         'kata_sandi',
         'nomor_telepon',
         'peran_id',

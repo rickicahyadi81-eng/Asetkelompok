@@ -105,6 +105,20 @@ class ApiService {
     }
   }
 
+  Future<Map<String, dynamic>> delete(String url, [Map<String, dynamic>? body]) async {
+    try {
+      final response = await http.delete(
+        Uri.parse(url),
+        headers: _headers(),
+        body: jsonEncode(body ?? {}),
+      ).timeout(const Duration(seconds: 15));
+
+      return _processResponse(response);
+    } on SocketException {
+      throw 'Tidak dapat terhubung ke server backend.';
+    }
+  }
+
   Future<Map<String, dynamic>> multipartPost(
     String url, {
     required Map<String, String> fields,

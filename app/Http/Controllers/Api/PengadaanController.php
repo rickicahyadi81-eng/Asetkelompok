@@ -246,4 +246,121 @@ class PengadaanController extends Controller
             'data' => $pengadaan->fresh(['persetujuan.riwayat']),
         ]);
     }
+
+    /**
+     * Detail pengajuan pengadaan beserta rincian barang dan riwayat persetujuan.
+     */
+    public function show($id): JsonResponse
+    {
+        $pengadaan = PengajuanPengadaan::with(['kantor', 'divisi', 'pengaju', 'detail', 'persetujuan'])->findOrFail($id);
+
+        return response()->json([
+            'status' => 'success',
+            'pesan' => 'Detail pengadaan berhasil dimuat.',
+            'data' => $pengadaan,
+        ]);
+    }
+
+    /**
+     * Revisi dan ajukan ulang pengadaan yang dikembalikan Kepala Kantor (status perlu_revisi).
+     */
+    public function update(Request $request, $id): JsonResponse
+    {
+        $pengguna = $request->user();
+        $pengadaan = PengajuanPengadaan::findOrFail($id);
+
+        if ($pengadaan->status_pengadaan !== 'perlu_revisi') {
+            return response()->json([
+                'status' => 'error',
+                'pesan' => 'Hanya pengajuan berstatus perlu revisi yang dapat diubah.',
+            ], 409);
+        }
+        if ($pengadaan->pengaju_id !== $pengguna->id && !$pengguna->memilikiPeran('admin')) {
+            return response()->json([
+                'status' => 'error',
+                'pesan' => 'Hanya pengaju yang dapat merevisi pengadaan ini.',
+            ], 403);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'judul_pengadaan' => 'sometimes|required|string|max:200',
+            'deskripsi_kebutuhan' => 'sometimes|required|string',
+            'alasan_pengadaan' => 'sometimes|required|string',
+            'catatan_revisi' => 'nullable|string',
+            'items' => 'sometimes|array|min:1',
+            'items.*.kategori_aset_id' => 'required_with:items|exists:kategori_aset,id',
+            'items.*.nama_barang' => 'required_with:items|string|max:150',
+            'items.*.spesifikasi' => 'nullable|string',
+            'items.*.jumlah' => 'required_with:items|integer|min:1',
+            'items.*.estimasi_harga_satuan' => 'required_with:items|numeric|min:0',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => 'error',
+                'pesan' => 'Validasi revisi pengadaan gagal.',
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        DB::transaction(function () use ($request, $pengadaan, $pengguna) {
+            $data = $request->only(['judul_pengadaan', 'deskripsi_kebutuhan', 'alasan_pengadaan']);
+
+            if ($request->has('items')) {
+                $pengadaan->detail()->delete();
+                $total = 0;
+                foreach ($request->items as $it) {
+                    $subtotal = $it['jumlah'] * $it['estimasi_harga_satuan'];
+                    $total += $subtotal;
+                    DetailPengajuanPengadaan::create([
+                        'pengajuan_pengadaan_id' => $pengadaan->id,
+                        'kategori_aset_id' => $it['kategori_aset_id'],
+                        'nama_barang' => $it['nama_barang'],
+                        'spesifikasi' => $it['spesifikasi'] ?? null,
+                        'jumlah' => $it['jumlah'],
+                        'estimasi_harga_satuan' => $it['estimasi_harga_satuan'],
+                        'estimasi_subtotal' => $subtotal,
+                    ]);
+                }
+                $data['estimasi_total_biaya'] = $total;
+            }
+
+            $data['status_pengadaan'] = 'menunggu_persetujuan_kepala_kantor';
+            $pengadaan->update($data);
+
+            $persetujuan = Persetujuan::where('tipe_dokumen', 'pengadaan')
+                ->where('dokumen_id', $pengadaan->id)
+                ->latest('id')
+                ->first();
+
+            if ($persetujuan) {
+                $persetujuan->update(['status_keputusan' => 'menunggu']);
+                RiwayatPersetujuan::create([
+                    'persetujuan_id' => $persetujuan->id,
+                    'penyetuju_id' => $pengguna->id,
+                    'aksi' => 'diajukan',
+                    'catatan' => $request->input('catatan_revisi', 'Pengajuan direvisi dan diajukan ulang.'),
+                    'waktu_aksi' => now(),
+                    'ip_address' => $request->ip(),
+                ]);
+
+                Notifikasi::create([
+                    'pengguna_id' => $persetujuan->penyetuju_id,
+                    'judul' => "Revisi Pengadaan {$pengadaan->nomor_pengadaan}",
+                    'pesan' => "{$pengguna->nama} telah merevisi dan mengajukan ulang pengadaan \"{$pengadaan->judul_pengadaan}\".",
+                    'tipe_notifikasi' => 'pengadaan',
+                    'referensi_tipe' => 'pengadaan',
+                    'referensi_id' => $pengadaan->id,
+                ]);
+            }
+
+            AuditLogService::catat('Pengadaan', 'resubmit', "Revisi & ajukan ulang pengadaan {$pengadaan->nomor_pengadaan} oleh {$pengguna->nama}");
+        });
+
+        return response()->json([
+            'status' => 'success',
+            'pesan' => 'Pengadaan berhasil direvisi dan diajukan ulang.',
+            'data' => $pengadaan->fresh(['kantor', 'pengaju', 'detail']),
+        ]);
+    }
 }

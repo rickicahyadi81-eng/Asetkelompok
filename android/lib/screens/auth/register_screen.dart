@@ -52,10 +52,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Pendaftaran berhasil! Email verifikasi telah dikirim ke ${_emailController.text.trim()}.',
+            'Email verifikasi telah dikirim ke ${_emailController.text.trim()}. '
+            '${auth.infoMessage ?? 'Akun Anda menunggu aktivasi Administrator.'}',
           ),
           backgroundColor: AppColors.statusSuccess,
-          duration: const Duration(seconds: 4),
+          duration: const Duration(seconds: 6),
         ),
       );
       Navigator.of(context).popUntil((route) => route.isFirst);

@@ -47,6 +47,23 @@ class BastController extends Controller
     }
 
     /**
+     * Detail satu dokumen BAST beserta rincian aset dan tanda tangan elektroniknya.
+     */
+    public function show($id): JsonResponse
+    {
+        $bast = BeritaAcaraSerahTerima::with([
+            'pihakPenyerah', 'pihakPenerima', 'disetujuiManajer', 'kantor', 'detail.aset',
+            'tandaTangan.penandaTangan',
+        ])->findOrFail($id);
+
+        return response()->json([
+            'status' => 'success',
+            'pesan' => 'Detail BAST berhasil dimuat.',
+            'data' => $bast,
+        ]);
+    }
+
+    /**
      * Buat Draft Dokumen BAST baru.
      */
     public function store(Request $request): JsonResponse
@@ -134,6 +151,18 @@ class BastController extends Controller
             ], 422);
         }
 
+        // Simpan gambar TTD sebagai file PNG; kolom file_tanda_tangan hanya menyimpan path (varchar 255).
+        $base64 = preg_replace('#^data:image/\w+;base64,#', '', $request->gambar_tanda_tangan_base64);
+        $biner = base64_decode($base64, true);
+        if ($biner === false) {
+            return response()->json([
+                'status' => 'error',
+                'pesan' => 'Format gambar tanda tangan tidak valid.',
+            ], 422);
+        }
+        $pathTtd = "tanda_tangan/bast-{$bast->id}-{$request->peran_penanda_tangan}.png";
+        \Illuminate\Support\Facades\Storage::disk('public')->put($pathTtd, $biner);
+
         // Hitung hash integritas dokumen
         $payloadHash = hash('sha256', $bast->nomor_bast . '|' . $pengguna->id . '|' . now()->toIso8601String());
 
@@ -145,7 +174,7 @@ class BastController extends Controller
             ],
             [
                 'penanda_tangan_id' => $pengguna->id,
-                'file_tanda_tangan' => $request->gambar_tanda_tangan_base64,
+                'file_tanda_tangan' => $pathTtd,
                 'hash_integritas_dokumen' => $payloadHash,
                 'waktu_tanda_tangan' => now(),
                 'ip_address' => $request->ip(),
@@ -154,7 +183,7 @@ class BastController extends Controller
 
         // Jika kedua pihak sudah menandatangani, status menjadi menunggu persetujuan manajer
         $jumlahTtd = TandaTanganElektronik::where('entitas_tipe', 'bast')->where('entitas_id', $bast->id)->count();
-        if ($jumlahTtd >= 2 && $bast->status_bast === 'menunggu_tanda_tangan') {
+        if ($jumlahTtd >= 2 && in_array($bast->status_bast, ['draft', 'menunggu_tanda_tangan'], true)) {
             $bast->update(['status_bast' => 'menunggu_persetujuan_manajer']);
         }
 

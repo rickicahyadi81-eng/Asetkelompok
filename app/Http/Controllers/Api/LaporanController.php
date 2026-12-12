@@ -49,6 +49,20 @@ class LaporanController extends Controller
                 'nilai_perolehan' => (float) $nilaiPerolehan,
                 'nilai_buku' => (float) $nilaiBuku,
                 'kondisi' => $kondisi,
+                // Nama kunci yang dibaca layar Laporan di Flutter
+                'total_nilai_perolehan' => (float) $nilaiPerolehan,
+                'total_nilai_buku' => (float) $nilaiBuku,
+                'total_akumulasi_penyusutan' => (float) (clone $query)->sum('akumulasi_penyusutan'),
+                'distribusi_kategori' => (clone $query)
+                    ->join('kategori_aset', 'kategori_aset.id', '=', 'aset.kategori_aset_id')
+                    ->selectRaw('kategori_aset.nama_kategori, COUNT(*) as jumlah')
+                    ->groupBy('kategori_aset.nama_kategori')
+                    ->orderByDesc('jumlah')
+                    ->get(),
+                'penyusutan_aset' => (clone $query)
+                    ->orderByDesc('nilai_perolehan')
+                    ->take(5)
+                    ->get(['id', 'nama_aset', 'nomor_index', 'metode_penyusutan', 'nilai_perolehan', 'akumulasi_penyusutan', 'nilai_buku_saat_ini']),
             ],
         ]);
     }
