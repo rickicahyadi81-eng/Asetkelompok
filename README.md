@@ -112,6 +112,12 @@ asetkelompok/
 
 **Yang perlu terpasang:** Git, PHP 8.2+ dengan Composer, MySQL, Flutter SDK, dan Android Studio (untuk emulator).
 
+> **Versi PHP:** proyek ini berjalan di **PHP 8.2 sampai 8.6**. Agar tetap aman untuk semua anggota:
+> - Aktifkan ekstensi **sodium** (dibutuhkan paket JWT Firebase): buka `C:\xampp\php\php.ini`, ubah `;extension=sodium` menjadi `extension=sodium`, lalu restart Apache.
+> - Setelah `git pull`, jalankan **`composer install`**, bukan `composer update`. `composer.json` sudah mengunci target ke PHP 8.2 (`config.platform.php`), jadi `composer.lock` selalu bisa dipasang di PHP 8.2 maupun 8.6.
+> - Jika memang perlu menambah atau memperbarui paket, `composer require`/`composer update` tetap aman karena hasilnya otomatis kompatibel dengan PHP 8.2. Commit `composer.json` dan `composer.lock` bersamaan.
+> - Penyesuaian khusus PHP 8.6 ada di `bootstrap/app.php` dan hanya aktif di PHP 8.6 ke atas.
+
 ### 0. Ambil kode
 ```bash
 git clone https://github.com/rickicahyadi81-eng/Asetkelompok.git

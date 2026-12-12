@@ -22,6 +22,8 @@ Perubahan penting per pertemuan, terbaru di atas. Rincian tiap pertemuan ada di 
 - `POST /api/v1/auth/firebase-sync` memverifikasi Firebase ID token. Email yang belum terdaftar ditolak, dan akun dari Daftar Akun menunggu aktivasi admin (`f2286bf`).
 
 ### Diperbaiki
+- Kompatibilitas PHP 8.2 & 8.6: `composer.lock` diresolusi ulang untuk PHP 8.2 (`config.platform.php = 8.2.0`); sebelumnya `lcobucci/jwt`, `kreait/firebase-tokens`, dan `beste/in-memory-cache` butuh PHP ≥ 8.3/8.4 sehingga `composer install` gagal di PHP 8.2. Sekalian Laravel naik ke 12.77 dan semua paket bebas security advisory. `laravel/pint` (tidak dipakai) dihapus.
+- PHP 8.6: respons JSON API tidak lagi tercampur pesan `Deprecated: spl_object_hash()`, dan semua request tidak lagi gagal 500 karena warning `create_sid()` dari session handler Laravel (`bootstrap/app.php`).
 - Notifikasi "Akun Google Terhubung" baru dikirim setelah server menerima akun; sebelumnya muncul juga saat login ditolak.
 - Beranda menampilkan satu header (sebelumnya ganda) dengan inisial dan jumlah notifikasi dari data.
 - Tanggal tampil dalam format Indonesia, teks Profil tidak terpotong, ikon status bar terlihat.
