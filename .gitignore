@@ -22,7 +22,3 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
-
-# Hasil build APK (±75 MB) tidak disimpan di git; unggah ke server secara manual.
-/apk_release/*.apk
-/apk_release/info.json

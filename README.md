@@ -221,7 +221,7 @@ MONITORING_INTERVAL_DETIK=30
 powershell -ExecutionPolicy Bypass -File .\build-apk.ps1
 ```
 APK release tersimpan di `apk_release/` dan langsung bisa diunduh dari War Room (tombol/QR **Unduh Aplikasi**, alamat `/unduh-apk`).
-File APK tidak ikut ke git karena ukurannya besar (±75 MB). Untuk hosting, unggah isi `apk_release/` ke folder yang sama di server.
+APK terbaru ikut tersimpan di GitHub, sehingga hosting yang mengambil kode lewat `git pull` otomatis mendapat APK terbaru. Setelah build ulang, commit & push folder `apk_release/`.
 
 ## 🌐 Upload ke Hosting (tanpa `/public` di URL)
 
