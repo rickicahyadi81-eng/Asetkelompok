@@ -104,6 +104,7 @@
     border: 1px solid rgba(34,211,138,.35); background: rgba(34,211,138,.07); transition: border-color .2s, background .2s; }
   .unduh-apk:hover { border-color: var(--hijau); background: rgba(34,211,138,.14); }
   .unduh-apk img { width: 58px; height: 58px; border-radius: 9px; background: #fff; padding: 3px; display: block; }
+  .unduh-apk .ikon-apk { width: 58px; height: 58px; border-radius: 9px; display: grid; place-items: center; font-style: normal; font-size: 28px; font-weight: 900; color: #07101f; background: var(--hijau); }
   .unduh-apk span { display: flex; flex-direction: column; font-size: 11.5px; color: var(--redup); line-height: 1.35; letter-spacing: .02em; }
   .unduh-apk b { font-size: 14px; color: var(--hijau); letter-spacing: .03em; }
   .unduh-apk small { font-size: 11px; color: var(--samar); }
@@ -248,7 +249,11 @@
     <div class="jam-wrap">
       @if ($apk)
       <a class="unduh-apk" href="{{ route('unduh-apk') }}" title="Unduh aplikasi Android SI-ASET{{ $apk['versi'] ? ' v'.$apk['versi'] : '' }} ({{ $apk['ukuran_mb'] }} MB)">
-        <img src="{{ route('unduh-apk.qr') }}" alt="QR unduh APK" width="58" height="58">
+        @if (\App\Http\Controllers\Web\UnduhApkController::qrTersedia())
+          <img src="{{ route('unduh-apk.qr') }}" alt="" width="58" height="58" onerror="this.replaceWith(Object.assign(document.createElement('i'), { className: 'ikon-apk', textContent: '⬇' }))">
+        @else
+          <i class="ikon-apk">⬇</i>
+        @endif
         <span><b>Unduh Aplikasi</b>Scan / klik · Android{{ $apk['versi'] ? ' v'.$apk['versi'] : '' }}<small>{{ $apk['ukuran_mb'] }} MB</small></span>
       </a>
       @endif

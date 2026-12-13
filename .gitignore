@@ -22,3 +22,7 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Paket upload manual ke hosting (dibuat lokal, tidak perlu di git)
+/upload_hosting_*.zip
+/siaset.zip

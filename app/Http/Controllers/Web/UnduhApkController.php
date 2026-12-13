@@ -16,6 +16,11 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  */
 class UnduhApkController extends Controller
 {
+    public static function qrTersedia(): bool
+    {
+        return class_exists(QRCode::class);
+    }
+
     /** Informasi APK terbaru, atau null bila belum ada hasil build. */
     public static function info(): ?array
     {
@@ -58,6 +63,11 @@ class UnduhApkController extends Controller
     /** QR code (SVG) berisi alamat unduhan APK, untuk dipindai dari layar TV. */
     public function qr(): Response
     {
+        // Pustaka QR belum terpasang di server (lupa `composer install`): jangan error 500.
+        if (!class_exists(QRCode::class)) {
+            return response('', 404);
+        }
+
         $url = route('unduh-apk');
 
         $svg = Cache::remember('unduh-apk.qr.'.md5($url), now()->addDay(), function () use ($url) {
