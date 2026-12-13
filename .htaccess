@@ -1,0 +1,35 @@
+# ==========================================================================
+# SI-ASET — dipakai bila folder proyek ini langsung menjadi document root
+# (hosting cPanel/shared atau XAMPP htdocs), sehingga cukup buka
+# https://domain-anda/ tanpa akhiran /public.
+#
+# Bila hosting bisa mengarahkan document root ke folder public/, itu tetap
+# pilihan terbaik; file ini lalu tidak dipakai.
+# ==========================================================================
+
+Options -Indexes -MultiViews
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Teruskan header Authorization (token API aplikasi mobile)
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    # Front controller sendiri tidak ditulis ulang
+    RewriteRule ^index\.php$ - [L]
+
+    # Aset publik (foto aset, build, favicon) diambil dari folder public/
+    RewriteRule ^((storage|build|css|js|images|img|fonts)/.+|favicon\.ico|robots\.txt)$ public/$1 [L]
+
+    # Semua permintaan lain ke index.php. File proyek (.env, app/, vendor/,
+    # storage/, database/, android/, composer.json, dll.) tidak pernah
+    # disajikan langsung.
+    RewriteRule ^ index.php [L]
+</IfModule>
+
+# Lapisan tambahan bila mod_rewrite tidak aktif: tolak file sensitif.
+<FilesMatch "^\.|\.(env|log|sql|sqlite|json|lock|md|xml|yml|yaml|py|docx|bak|sh|ps1)$|^artisan$">
+    Require all denied
+</FilesMatch>

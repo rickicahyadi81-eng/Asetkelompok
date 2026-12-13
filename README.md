@@ -192,6 +192,55 @@ flutter run -t lib/figma_ui_exporter.dart
 
 ---
 
+## 🖥️ Halaman Web: War Room & Kelola Aset
+
+| Alamat | Isi | Akses |
+|---|---|---|
+| `/` (halaman utama) | **War Room**: dashboard monitoring satu layar untuk TV, auto-refresh 30 detik | Terbuka, atau pakai kunci (lihat di bawah) |
+| `/kelola-aset` | **Kelola Aset**: tambah aset, unggah foto, koreksi data awal | Login Admin/Manajer (akun sama dengan aplikasi mobile) |
+| `/masuk` | Login web | — |
+
+Tombol kecil **Kelola Aset** ada di pojok kanan atas War Room.
+
+Pengaturan di `.env`:
+
+```env
+MONITORING_KUNCI=          # kosong = War Room terbuka; diisi = buka dengan /?kunci=<nilai> atau login
+MONITORING_INTERVAL_DETIK=30
+```
+
+## 🌐 Upload ke Hosting (tanpa `/public` di URL)
+
+**Cara terbaik:** di panel hosting, arahkan *document root* domain ke folder `public/` proyek.
+
+**Bila document root tidak bisa diubah** (shared hosting / cPanel / folder `public_html`):
+upload **seluruh isi proyek** ke document root. File `.htaccess` dan `index.php` di folder utama
+proyek otomatis meneruskan permintaan ke Laravel, sehingga `https://domain-anda/` langsung tampil.
+File rahasia (`.env`, `vendor/`, `storage/`, `app/`, dll.) tetap tidak bisa dibuka dari browser.
+
+Langkah setelah upload:
+
+1. Salin `.env.example` → `.env`, lalu isi:
+   ```env
+   APP_ENV=production
+   APP_DEBUG=false
+   APP_URL=https://domain-anda
+   DB_DATABASE=... DB_USERNAME=... DB_PASSWORD=...
+   MONITORING_KUNCI=isi-bebas-rahasia
+   ```
+2. Jalankan (lewat Terminal/SSH di cPanel):
+   ```bash
+   composer install --no-dev --optimize-autoloader
+   php artisan key:generate
+   php artisan migrate --force
+   php artisan storage:link
+   php artisan config:cache && php artisan route:cache && php artisan view:cache
+   ```
+3. Pastikan folder `storage/` dan `bootstrap/cache/` dapat ditulis server (chmod 775).
+4. Aplikasi mobile: ganti alamat server di `android/lib/core/constants/api_endpoints.dart` menjadi
+   `https://domain-anda/api/v1`, lalu build ulang APK.
+5. TV monitoring: buka `https://domain-anda/?kunci=isi-bebas-rahasia`, lalu klik dua kali untuk layar penuh.
+
 ## 🔄 Sinkronisasi Repositori (Git Workflow Tim)
 
 Kerjakan perubahan di branch sendiri, lalu ajukan Pull Request ke `main`. Aturan lengkap (penamaan branch, format commit, tag per pertemuan, cadangan `git bundle`) ada di [`docs/git-workflow.md`](docs/git-workflow.md).

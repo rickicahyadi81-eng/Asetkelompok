@@ -100,6 +100,11 @@
   .jam { text-align: right; }
   .jam .waktu { font-size: 40px; font-weight: 800; letter-spacing: .04em; line-height: 1; }
   .jam .tanggal { font-size: 14px; color: var(--redup); margin-top: 4px; }
+  .tombol-kelola { display: flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 12px; font-size: 13px; font-weight: 700; letter-spacing: .04em;
+    color: var(--redup); text-decoration: none; border: 1px solid var(--garis); background: rgba(255,255,255,.03); opacity: .55; transition: opacity .2s, color .2s, border-color .2s; }
+  .tombol-kelola:hover { opacity: 1; color: var(--teks); border-color: var(--oranye); }
+  .tombol-kelola svg { width: 16px; height: 16px; }
+  body.tanpa-kursor .tombol-kelola { opacity: .25; }
   .live { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: var(--redup); letter-spacing: .1em; }
   .live svg { width: 46px; height: 46px; }
   .live .lbl { display: flex; align-items: center; gap: 6px; font-weight: 700; }
@@ -234,6 +239,10 @@
     </div>
     <div class="status-global hijau" id="status-global"><span class="titik"></span><span id="status-teks">MEMUAT DATA…</span></div>
     <div class="jam-wrap">
+      <a class="tombol-kelola" href="{{ route('kelola-aset.index') }}" title="Kelola data aset (Admin/Manajer)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+        <span>Kelola Aset</span>
+      </a>
       <div class="live" id="live">
         <svg viewBox="0 0 46 46"><circle cx="23" cy="23" r="19" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="4"/><circle id="hitung" cx="23" cy="23" r="19" fill="none" stroke="#3fb5ff" stroke-width="4" stroke-linecap="round" transform="rotate(-90 23 23)" stroke-dasharray="119.4" stroke-dashoffset="0"/></svg>
         <div class="lbl"><i></i><span id="live-teks">LIVE</span></div>

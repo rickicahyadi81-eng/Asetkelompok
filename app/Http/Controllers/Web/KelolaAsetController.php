@@ -72,7 +72,7 @@ class KelolaAsetController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $data = $request->validate($this->aturan(), [], $this->namaKolom());
+        $data = $request->validate($this->aturan(), $this->pesan(), $this->namaKolom());
         $aset = AsetService::daftarkan($data, $request->file('foto'));
 
         return redirect()->route('kelola-aset.index')
@@ -86,7 +86,7 @@ class KelolaAsetController extends Controller
 
     public function update(Request $request, Aset $aset): RedirectResponse
     {
-        $data = $request->validate($this->aturan($aset), [], $this->namaKolom());
+        $data = $request->validate($this->aturan($aset), $this->pesan(), $this->namaKolom());
         AsetService::perbarui($aset, $data, $request->file('foto'), $request->boolean('hapus_foto'));
 
         return redirect()->route('kelola-aset.index', $request->only('page'))
@@ -127,12 +127,34 @@ class KelolaAsetController extends Controller
         ];
     }
 
+    private function pesan(): array
+    {
+        return [
+            'required' => 'Kolom :attribute wajib diisi.',
+            'required_if' => 'Kolom :attribute wajib diisi untuk aset sewa vendor.',
+            'nilai_perolehan.required_if' => 'Nilai perolehan wajib diisi untuk aset milik sendiri.',
+            'exists' => 'Pilihan :attribute tidak valid.',
+            'in' => 'Pilihan :attribute tidak valid.',
+            'unique' => ':attribute sudah dipakai aset lain.',
+            'numeric' => ':attribute harus berupa angka.',
+            'min' => ':attribute tidak boleh kurang dari :min.',
+            'max' => ':attribute terlalu panjang (maksimal :max).',
+            'foto.max' => 'Ukuran foto maksimal 3 MB.',
+            'image' => 'File foto harus berupa gambar.',
+            'mimes' => 'Foto harus berformat JPG, PNG, atau WEBP.',
+            'date' => ':attribute bukan tanggal yang valid.',
+            'before_or_equal' => ':attribute tidak boleh melebihi hari ini.',
+        ];
+    }
+
     private function namaKolom(): array
     {
         return [
             'nama_aset' => 'nama aset', 'kategori_aset_id' => 'kategori', 'kantor_id' => 'kantor', 'divisi_id' => 'divisi',
             'penanggung_jawab_id' => 'penanggung jawab', 'nomor_seri' => 'nomor seri', 'kontrak_sewa_id' => 'kontrak sewa',
             'nilai_perolehan' => 'nilai perolehan', 'tanggal_perolehan' => 'tanggal perolehan', 'status_operasional' => 'status',
+            'merk' => 'merk', 'tipe_model' => 'tipe/model', 'barcode_vendor' => 'barcode vendor', 'sumber_pengadaan' => 'sumber pengadaan',
+            'spesifikasi_teknis' => 'spesifikasi', 'foto' => 'foto', 'kondisi' => 'kondisi', 'jenis_kepemilikan' => 'jenis kepemilikan',
         ];
     }
 

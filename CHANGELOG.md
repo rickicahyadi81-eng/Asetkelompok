@@ -9,6 +9,14 @@ Perubahan penting per pertemuan, terbaru di atas. Rincian tiap pertemuan ada di 
 - Kartu daftar penugasan menampilkan nama dan kode aset.
 - Detail penugasan menampilkan foto bukti asli dari staf (bisa diperbesar).
 
+- **Halaman utama `/` = War Room** (`/monitoring` tetap sebagai alias).
+- **Kelola Aset web** (`/kelola-aset`, login Admin/Manajer):
+  - daftar aset bergaya marketplace dengan foto, pencarian, dan filter;
+  - tambah aset (nomor index otomatis, foto, milik sendiri/sewa);
+  - ubah data dan ganti/hapus foto; nilai perolehan terkunci setelah aset disusutkan.
+  - Tombol kecil di header War Room.
+- **Siap hosting tanpa `/public`**: `.htaccess` + `index.php` di root; file rahasia (`.env`, `vendor/`, dll.) ditolak dari browser. Panduan di README.
+- `AsetService`: aturan pendaftaran aset dipakai bersama API mobile dan web.
 - **Layar War Room** (`/monitoring`) untuk TV monitoring manajer: satu layar 16:9 tanpa scroll, auto-refresh tiap 30 detik. Isinya:
   - skor kesehatan operasional, KPI nilai aset/depresiasi/utilisasi;
   - kondisi aset, sebaran per kantor, pertumbuhan portofolio;
