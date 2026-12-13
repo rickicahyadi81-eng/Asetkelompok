@@ -20,6 +20,14 @@ Route::get('/storage/{path}', function (string $path) {
     $disk = \Illuminate\Support\Facades\Storage::disk('public');
     abort_if(str_contains($path, '..') || str_starts_with(basename($path), '.') || !$disk->exists($path), 404);
 
+    // Perbaiki sendiri: buat symlink public/storage (setara `php artisan storage:link`) agar
+    // permintaan berikutnya disajikan langsung oleh web server dengan status 200. Penting untuk
+    // nginx yang meneruskan status 404 ke aplikasi Android walau Laravel sudah mengirim gambar.
+    $tautan = public_path('storage');
+    if (!file_exists($tautan) && !is_link($tautan) && function_exists('symlink')) {
+        @symlink(storage_path('app/public'), $tautan);
+    }
+
     return response()->file($disk->path($path), ['Cache-Control' => 'public, max-age=604800']);
 })->where('path', '.+')->name('storage.cadangan');
 

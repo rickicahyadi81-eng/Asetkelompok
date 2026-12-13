@@ -9,6 +9,7 @@ Perubahan penting per pertemuan, terbaru di atas. Rincian tiap pertemuan ada di 
 - Kartu daftar penugasan menampilkan nama dan kode aset.
 - Detail penugasan menampilkan foto bukti asli dari staf (bisa diperbesar).
 
+- **Foto aset di Android (hosting nginx):** route foto otomatis membuat symlink `public/storage` bila belum ada, karena nginx meneruskan status 404 untuk `.jpg/.png` sehingga Flutter menolak gambarnya (browser tetap menampilkan).
 - **Foto aset tampil di hosting tanpa symlink:** bila `public/storage` tidak ada (zip tidak membawa symlink / hosting tanpa SSH), Laravel menyajikan foto langsung dari `storage/app/public`. Route bawaan disk `local` (`serve`) dimatikan karena memakai alamat `/storage` yang sama dan selalu menjawab Forbidden.
 - **War Room mendukung HP:** layar ≤ 900 px memakai tata letak susun ke bawah (bisa di-scroll); TV/laptop tetap kanvas 1920×1080 tanpa scroll.
 - **Unduh APK dari War Room:** tombol + QR code "Unduh Aplikasi" di header (alamat `/unduh-apk`). Skrip `build-apk.ps1` membangun APK release ke folder `apk_release/`.
