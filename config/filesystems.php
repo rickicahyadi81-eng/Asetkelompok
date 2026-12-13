@@ -33,7 +33,8 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // false: alamat /storage/... dipakai untuk foto publik (route cadangan di routes/web.php)
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],

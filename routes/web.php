@@ -13,6 +13,16 @@ Route::get('/', [MonitoringController::class, 'index'])->name('beranda');
 Route::get('/monitoring', [MonitoringController::class, 'index'])->name('monitoring');
 Route::get('/monitoring/data', [MonitoringController::class, 'data'])->name('monitoring.data');
 
+// Cadangan foto/berkas publik bila symlink public/storage tidak ada di hosting
+// (zip tidak membawa symlink, dan banyak hosting tanpa SSH untuk `php artisan storage:link`).
+// Bila symlink ada, Apache menyajikan file langsung dan route ini tidak terpanggil.
+Route::get('/storage/{path}', function (string $path) {
+    $disk = \Illuminate\Support\Facades\Storage::disk('public');
+    abort_if(str_contains($path, '..') || str_starts_with(basename($path), '.') || !$disk->exists($path), 404);
+
+    return response()->file($disk->path($path), ['Cache-Control' => 'public, max-age=604800']);
+})->where('path', '.+')->name('storage.cadangan');
+
 // Unduh APK aplikasi mobile (file dari folder apk_release/, hasil build-apk.ps1)
 Route::get('/unduh-apk', [UnduhApkController::class, 'unduh'])->name('unduh-apk');
 Route::get('/unduh-apk/qr.svg', [UnduhApkController::class, 'qr'])->name('unduh-apk.qr');
