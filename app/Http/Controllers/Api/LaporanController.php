@@ -144,6 +144,6 @@ class LaporanController extends Controller
             'pengguna'
         ))->setPaper('a4', 'landscape');
 
-        return $pdf->download("Laporan-Aset-{$nomorLaporan}.pdf");
+        return $pdf->download('Laporan-Aset-'.str_replace(['/', '\\'], '-', $nomorLaporan).'.pdf');
     }
 }

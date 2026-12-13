@@ -42,4 +42,10 @@ return [
         'credentials' => env('FIREBASE_CREDENTIALS'),
     ],
 
+    'monitoring' => [
+        // Kunci akses layar War Room: /monitoring?kunci=...
+        'kunci' => env('MONITORING_KUNCI', ''),
+        'interval' => (int) env('MONITORING_INTERVAL_DETIK', 30),
+    ],
+
 ];

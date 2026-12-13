@@ -9,9 +9,18 @@ Perubahan penting per pertemuan, terbaru di atas. Rincian tiap pertemuan ada di 
 - Kartu daftar penugasan menampilkan nama dan kode aset.
 - Detail penugasan menampilkan foto bukti asli dari staf (bisa diperbesar).
 
+- **Layar War Room** (`/monitoring`) untuk TV monitoring manajer: satu layar 16:9 tanpa scroll, auto-refresh tiap 30 detik. Isinya:
+  - skor kesehatan operasional, KPI nilai aset/depresiasi/utilisasi;
+  - kondisi aset, sebaran per kantor, pertumbuhan portofolio;
+  - pipeline dan kinerja staf, antrean persetujuan;
+  - jadwal pemeliharaan, kontrak sewa, peremajaan;
+  - peringatan berwarna dan ticker aktivitas.
+  Akses dengan `?kunci=` dari `MONITORING_KUNCI` di `.env`.
+
 ### Diperbaiki
 - Pelaksanaan tugas: foto kamera tidak hilang bila Android menutup aplikasi saat kamera terbuka (`retrieveLostData`), error/izin kamera ditampilkan, staf memilih kondisi tiap aset, data dummy dihapus, gagal Firestore tidak lagi membatalkan laporan yang sudah tersimpan.
 - Tombol "Kirim Hasil & Bukti Pekerjaan" yang mengirim tanpa foto (selalu gagal) dihapus; alur tunggal lewat checklist.
+- Unduh PDF BAST dan Laporan Aset error 500 karena nomor dokumen (berisi `/`) dipakai sebagai nama file.
 - Opname aset selalu gagal 422 karena nilai `status_inventaris` tidak cocok dengan backend.
 - 8 layar menampilkan data palsu saat server error; kini tampil pesan error + Coba Lagi.
 - Daftar aset/penugasan/pengadaan/BAST hanya memuat 15 data pertama; kini hingga 100.

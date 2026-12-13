@@ -319,6 +319,7 @@ class BastController extends Controller
             'isDraft'
         ))->setPaper('a4', 'portrait');
 
-        return $pdf->download("BAST-{$bast->nomor_bast}.pdf");
+        // Nomor BAST memuat "/" yang tidak boleh ada di nama file unduhan.
+        return $pdf->download(str_replace(['/', '\\'], '-', $bast->nomor_bast).'.pdf');
     }
 }
