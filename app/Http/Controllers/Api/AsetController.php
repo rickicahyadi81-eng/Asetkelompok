@@ -7,6 +7,7 @@ use App\Models\Aset;
 use App\Models\Kantor;
 use App\Models\KategoriAset;
 use App\Models\RiwayatAset;
+use App\Services\AsetService;
 use App\Services\AuditLogService;
 use App\Services\NomorIndexService;
 use Illuminate\Http\JsonResponse;
@@ -153,68 +154,7 @@ class AsetController extends Controller
             ], 422);
         }
 
-        $kantor = Kantor::findOrFail($request->kantor_id);
-        $kategori = KategoriAset::findOrFail($request->kategori_aset_id);
-
-        $fotoPath = null;
-        if ($request->hasFile('foto')) {
-            $fotoPath = $request->file('foto')->store('aset', 'public');
-        }
-
-        $aset = DB::transaction(function () use ($request, $kantor, $kategori, $fotoPath) {
-            $nomorIndex = NomorIndexService::buatNomorIndexAset($kantor->kode_kantor);
-
-            $nilaiPerolehan = $request->jenis_kepemilikan === 'milik_sendiri' ? (float) $request->get('nilai_perolehan', 0) : 0;
-            $nilaiResidu = $request->jenis_kepemilikan === 'milik_sendiri' ? (float) $request->get('nilai_residu', 0) : 0;
-            $masaManfaat = (int) $request->get('masa_manfaat_bulan', $kategori->masa_manfaat_bulan);
-            $metode = $request->jenis_kepemilikan === 'milik_sendiri' ? $kategori->metode_penyusutan_default : 'tanpa_penyusutan';
-
-            $asetBaru = Aset::create([
-                'nomor_index' => $nomorIndex,
-                'nomor_seri' => $request->nomor_seri,
-                'barcode_vendor' => $request->barcode_vendor,
-                'nama_aset' => $request->nama_aset,
-                'kategori_aset_id' => $kategori->id,
-                'jenis_kepemilikan' => $request->jenis_kepemilikan,
-                'kontrak_sewa_id' => $request->kontrak_sewa_id,
-                'vendor_id' => $request->vendor_id,
-                'merk' => $request->merk,
-                'tipe_model' => $request->tipe_model,
-                'kondisi' => $request->kondisi,
-                'status_operasional' => 'terdaftar',
-                'kantor_id' => $kantor->id,
-                'divisi_id' => $request->divisi_id,
-                'penanggung_jawab_id' => $request->penanggung_jawab_id,
-                'tanggal_perolehan' => $request->tanggal_perolehan,
-                'sumber_pengadaan' => $request->sumber_pengadaan,
-                'nilai_perolehan' => $nilaiPerolehan,
-                'nilai_residu' => $nilaiResidu,
-                'masa_manfaat_bulan' => $masaManfaat,
-                'metode_penyusutan' => $metode,
-                'tanggal_mulai_penyusutan' => $request->jenis_kepemilikan === 'milik_sendiri' ? $request->tanggal_perolehan : null,
-                'nilai_buku_saat_ini' => $nilaiPerolehan,
-                'akumulasi_penyusutan' => 0,
-                'foto_aset' => $fotoPath,
-                'spesifikasi_teknis' => $request->spesifikasi_teknis,
-                'status_inventaris' => 'belum_diperiksa',
-            ]);
-
-            AuditLogService::catatMutasiAset(
-                $asetBaru->id,
-                'registrasi',
-                "Pendaftaran aset baru [{$asetBaru->nomor_index}] {$asetBaru->nama_aset}",
-                null,
-                $kantor->id,
-                null,
-                $request->divisi_id,
-                null,
-                $asetBaru->kondisi,
-                null,
-                $asetBaru->status_operasional
-            );
-
-            return $asetBaru;
-        });
+        $aset = AsetService::daftarkan($validator->validated(), $request->file('foto'));
 
         return response()->json([
             'status' => 'success',

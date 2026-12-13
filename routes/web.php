@@ -2,10 +2,28 @@
 
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+use App\Http\Controllers\Web\AuthWebController;
+use App\Http\Controllers\Web\KelolaAsetController;
+use App\Http\Controllers\Web\MonitoringController;
+use App\Http\Middleware\PengelolaAsetWeb;
 
-// Layar War Room (monitoring TV) — lihat App\Http\Controllers\Web\MonitoringController
-Route::get('/monitoring', [\App\Http\Controllers\Web\MonitoringController::class, 'index'])->name('monitoring');
-Route::get('/monitoring/data', [\App\Http\Controllers\Web\MonitoringController::class, 'data'])->name('monitoring.data');
+// Halaman utama = layar War Room (monitoring TV). /monitoring tetap ada sebagai alias.
+Route::get('/', [MonitoringController::class, 'index'])->name('beranda');
+Route::get('/monitoring', [MonitoringController::class, 'index'])->name('monitoring');
+Route::get('/monitoring/data', [MonitoringController::class, 'data'])->name('monitoring.data');
+
+// Login web untuk Admin/Manajer (akun sama dengan aplikasi mobile)
+Route::middleware('guest')->group(function () {
+    Route::get('/masuk', [AuthWebController::class, 'formMasuk'])->name('login');
+    Route::post('/masuk', [AuthWebController::class, 'masuk'])->name('masuk');
+});
+Route::post('/keluar', [AuthWebController::class, 'keluar'])->middleware('auth')->name('keluar');
+
+// Kelola Aset: tambah & ubah data aset langsung dari web
+Route::middleware(['auth', PengelolaAsetWeb::class])->prefix('kelola-aset')->name('kelola-aset.')->group(function () {
+    Route::get('/', [KelolaAsetController::class, 'index'])->name('index');
+    Route::get('/tambah', [KelolaAsetController::class, 'create'])->name('create');
+    Route::post('/', [KelolaAsetController::class, 'store'])->name('store');
+    Route::get('/{aset}/ubah', [KelolaAsetController::class, 'edit'])->whereNumber('aset')->name('edit');
+    Route::put('/{aset}', [KelolaAsetController::class, 'update'])->whereNumber('aset')->name('update');
+});

@@ -64,7 +64,8 @@ return [
     'providers' => [
         'users' => [
             'driver' => 'eloquent',
-            'model' => env('AUTH_MODEL', User::class),
+            // Akun web (Kelola Aset) memakai tabel pengguna yang sama dengan aplikasi mobile.
+            'model' => env('AUTH_MODEL', App\Models\Pengguna::class),
         ],
 
         // 'users' => [
