@@ -24,6 +24,8 @@ Route::middleware(['auth', PengelolaAsetWeb::class])->prefix('kelola-aset')->nam
     Route::get('/', [KelolaAsetController::class, 'index'])->name('index');
     Route::get('/tambah', [KelolaAsetController::class, 'create'])->name('create');
     Route::post('/', [KelolaAsetController::class, 'store'])->name('store');
-    Route::get('/{aset}/ubah', [KelolaAsetController::class, 'edit'])->whereNumber('aset')->name('edit');
-    Route::put('/{aset}', [KelolaAsetController::class, 'update'])->whereNumber('aset')->name('update');
+    Route::get('/{aset}/ubah', [KelolaAsetController::class, 'edit'])->whereNumber('aset')->name('edit')
+        ->missing(fn () => redirect()->route('kelola-aset.index')->with('info', 'Aset tersebut sudah tidak ada (mungkin sudah dihapus). Silakan pilih aset dari daftar.'));
+    Route::put('/{aset}', [KelolaAsetController::class, 'update'])->whereNumber('aset')->name('update')
+        ->missing(fn () => redirect()->route('kelola-aset.index')->with('info', 'Aset tersebut sudah tidak ada (mungkin sudah dihapus). Silakan pilih aset dari daftar.'));
 });
