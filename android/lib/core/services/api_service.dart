@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
@@ -125,34 +126,33 @@ class ApiService {
     File? file,
     String fileField = 'foto',
   }) async {
-    try {
-      final uri = Uri.parse(url);
-      final request = http.MultipartRequest('POST', uri);
+    await getToken();
+    final request = http.MultipartRequest('POST', Uri.parse(url))
+      ..headers.addAll(_headers(isJson: false))
+      ..fields.addAll(fields);
 
-      // Add headers
-      request.headers.addAll(_headers(isJson: false));
-
-      // Add text fields
-      request.fields.addAll(fields);
-
-      // Add file
-      if (file != null && await file.exists()) {
-        final ext = file.path.split('.').last.toLowerCase();
-        final mediaType = (ext == 'png') ? MediaType('image', 'png') : MediaType('image', 'jpeg');
-        request.files.add(
-          await http.MultipartFile.fromPath(
-            fileField,
-            file.path,
-            contentType: mediaType,
-          ),
-        );
+    if (file != null) {
+      if (!await file.exists()) {
+        throw 'File foto tidak ditemukan. Silakan ambil ulang fotonya.';
       }
+      final ext = file.path.split('.').last.toLowerCase();
+      request.files.add(
+        await http.MultipartFile.fromPath(
+          fileField,
+          file.path,
+          contentType: ext == 'png' ? MediaType('image', 'png') : MediaType('image', 'jpeg'),
+        ),
+      );
+    }
 
-      final streamedResponse = await request.send().timeout(const Duration(seconds: 30));
+    try {
+      final streamedResponse = await request.send().timeout(const Duration(seconds: 60));
       final response = await http.Response.fromStream(streamedResponse);
       return _processResponse(response);
-    } catch (e) {
-      rethrow;
+    } on SocketException {
+      throw 'Tidak dapat terhubung ke server backend. Periksa koneksi jaringan Anda.';
+    } on TimeoutException {
+      throw 'Upload terlalu lama. Periksa koneksi jaringan lalu coba lagi.';
     }
   }
 
@@ -175,6 +175,12 @@ class ApiService {
         pesan = body['pesan'].toString();
       } else if (body is Map && body.containsKey('message')) {
         pesan = body['message'].toString();
+      }
+      // Sertakan pesan validasi pertama (HTTP 422) agar pengguna tahu field mana yang salah.
+      final errors = body is Map ? body['errors'] : null;
+      if (errors is Map && errors.isNotEmpty) {
+        final pertama = errors.values.first;
+        pesan = '$pesan ${pertama is List && pertama.isNotEmpty ? pertama.first : pertama}';
       }
       throw pesan;
     }

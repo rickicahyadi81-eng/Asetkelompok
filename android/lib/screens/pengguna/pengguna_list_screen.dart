@@ -53,51 +53,8 @@ class _PenggunaListScreenState extends State<PenggunaListScreen> {
         _isLoading = false;
       });
     } catch (e) {
-      // Fallback mock data when offline / previewing in Figma Exporter
       setState(() {
-        _allPengguna = [
-          PenggunaModel(
-            id: 1,
-            nip: '199208152020011001',
-            nama: 'Budi Santoso',
-            email: 'budi.santoso@siaset.go.id',
-            nomorTelepon: '081234567890',
-            peran: PeranModel(id: 4, kode: 'staf', nama: 'Staf Teknisi'),
-            kantor: KantorModel(id: 1, kode: 'KP-JKT', nama: 'Kantor Pusat Jakarta', jenis: 'pusat'),
-            divisi: DivisiModel(id: 1, kode: 'TI', nama: 'Teknologi Informasi'),
-          ),
-          PenggunaModel(
-            id: 2,
-            nip: '198804122015021003',
-            nama: 'Rahmat Hidayat',
-            email: 'rahmat.hidayat@siaset.go.id',
-            nomorTelepon: '081298765432',
-            peran: PeranModel(id: 3, kode: 'manajer', nama: 'Manajer'),
-            kantor: KantorModel(id: 1, kode: 'KP-JKT', nama: 'Kantor Pusat Jakarta', jenis: 'pusat'),
-            divisi: DivisiModel(id: 2, kode: 'OPS', nama: 'Operasional'),
-          ),
-          PenggunaModel(
-            id: 3,
-            nip: '198511202010012001',
-            nama: 'Siti Rahmawati',
-            email: 'siti.rahmawati@siaset.go.id',
-            nomorTelepon: '081345678901',
-            peran: PeranModel(id: 2, kode: 'kepala_kantor', nama: 'Kepala Kantor'),
-            kantor: KantorModel(id: 2, kode: 'KC-BKS', nama: 'Kantor Cabang Bekasi', jenis: 'cabang'),
-            divisi: DivisiModel(id: 3, kode: 'PIM', nama: 'Pimpinan'),
-          ),
-          PenggunaModel(
-            id: 4,
-            nip: '199506102022031002',
-            nama: 'Andi Pratama',
-            email: 'andi.pratama@siaset.go.id',
-            nomorTelepon: '081398761234',
-            peran: PeranModel(id: 4, kode: 'staf', nama: 'Staf Teknisi'),
-            kantor: KantorModel(id: 2, kode: 'KC-BKS', nama: 'Kantor Cabang Bekasi', jenis: 'cabang'),
-            divisi: DivisiModel(id: 4, kode: 'LOG', nama: 'Logistik'),
-          ),
-        ];
-        _filterPengguna();
+        _error = e.toString();
         _isLoading = false;
       });
     }

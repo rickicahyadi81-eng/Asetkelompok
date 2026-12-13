@@ -222,7 +222,23 @@ class _FigmaGalleryHomeScreenState extends State<FigmaGalleryHomeScreen> {
     {
       'title': '16. Pelaksanaan Tugas (Staf)',
       'icon': Icons.playlist_add_check_rounded,
-      'widget': const PenugasanPelaksanaanScreen(),
+      'widget': PenugasanPelaksanaanScreen(
+        task: PenugasanModel(
+          id: 1,
+          nomorPenugasan: 'TSK-2025-021',
+          jenisPenugasan: 'inventarisasi',
+          prioritas: 'sedang',
+          tanggalPenugasan: '2025-03-14',
+          tenggatWaktu: '2025-03-20',
+          instruksi: 'Stock Opname Aset IT Lantai 3',
+          statusPenugasan: 'sedang_dikerjakan',
+          items: [
+            DetailPenugasanModel(id: 1, asetId: 1, namaAset: 'Dell XPS 15 9530 Developer', nomorIndex: 'AST-2024-ELK-09', kondisiSebelum: 'baik', kondisiSesudah: 'baik', statusPengerjaan: 'selesai'),
+            DetailPenugasanModel(id: 2, asetId: 2, namaAset: 'MacBook Pro M2 Max', nomorIndex: 'AST-2024-ELK-01', kondisiSebelum: 'baik', kondisiSesudah: 'rusak_ringan', statusPengerjaan: 'selesai'),
+            DetailPenugasanModel(id: 3, asetId: 3, namaAset: 'Proyektor Epson EB-X500', nomorIndex: 'AST-2023-ELK-14', kondisiSebelum: 'baik'),
+          ],
+        ),
+      ),
     },
     {
       'title': '17. Kelola Pengguna (Admin)',

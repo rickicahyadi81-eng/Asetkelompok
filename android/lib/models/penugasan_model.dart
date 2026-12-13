@@ -14,6 +14,9 @@ class PenugasanModel {
   final String? namaKantor;
   final List<DetailPenugasanModel> items;
 
+  /// Path file foto bukti di disk `public` Laravel (mis. `bukti_tugas/abc.jpg`).
+  final List<String> fotoBukti;
+
   PenugasanModel({
     required this.id,
     required this.nomorPenugasan,
@@ -29,6 +32,7 @@ class PenugasanModel {
     this.namaStaf,
     this.namaKantor,
     this.items = const [],
+    this.fotoBukti = const [],
   });
 
   factory PenugasanModel.fromJson(Map<String, dynamic> json) {
@@ -48,6 +52,12 @@ class PenugasanModel {
       namaKantor: json['kantor'] != null ? json['kantor']['nama_kantor'] : null,
       items: json['detail'] != null
           ? (json['detail'] as List).map((i) => DetailPenugasanModel.fromJson(i)).toList()
+          : [],
+      fotoBukti: json['lampiran'] is List
+          ? (json['lampiran'] as List)
+              .map((l) => l is Map ? l['file_path']?.toString() : null)
+              .whereType<String>()
+              .toList()
           : [],
     );
   }

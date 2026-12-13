@@ -88,7 +88,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/aset/{id}', [AsetController::class, 'show']);
         Route::get('/aset/{id}/barcode', [AsetController::class, 'barcode']);
         Route::post('/aset', [AsetController::class, 'store'])->middleware('peran:admin,manajer');
-        Route::put('/aset/{id}', [AsetController::class, 'update']);
+        Route::put('/aset/{id}', [AsetController::class, 'update'])->middleware('peran:admin,manajer');
         Route::post('/aset/{id}/inventarisasi', [AsetController::class, 'inventarisasi']);
         Route::delete('/aset/{id}', [AsetController::class, 'destroy'])->middleware('peran:admin,manajer');
 

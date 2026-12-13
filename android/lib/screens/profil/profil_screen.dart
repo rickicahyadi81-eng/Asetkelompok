@@ -183,7 +183,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    pengguna?.nama ?? 'Budi Santoso',
+                    pengguna?.nama ?? '-',
                     style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 4),

@@ -56,62 +56,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
         });
       }
     } catch (e) {
-      // Fallback mock data matching Frame 02 when backend is offline
-      if (mounted) {
-        setState(() {
-          _dashboardData = {
-            'statistik': {
-              'total_aset': 142,
-              'total_aset_aktif': 128,
-              'total_aset_milik': 128,
-              'total_aset_sewa': 14,
-              'total_nilai_perolehan': 1450000000,
-              'total_nilai_buku': 1160000000,
-              'pengadaan_menunggu_persetujuan': 2,
-              'total_aset_kantor': 142,
-              'nilai_aset_kantor': 1450000000,
-              'tugas_menunggu_validasi': 2,
-              'bast_menunggu_persetujuan': 1,
-              'tugas_aktif': 2,
-              'tugas_selesai': 14,
-            },
-            'distribusi_kondisi': {
-              'sangat_baik': 80,
-              'baik': 40,
-              'rusak_ringan': 18,
-              'rusak_berat': 4,
-            },
-            'aset_terbaru': [
-              {
-                'nama_aset': 'MacBook Pro M2 Max',
-                'sub': 'SN: MBP-2024-001',
-                'badge': 'BAIK',
-                'kondisi': 'baik',
-              },
-              {
-                'nama_aset': 'Toyota Avanza Veloz',
-                'sub': 'Plat: B 1892 PQA',
-                'badge': 'PEMELIHARAAN',
-                'kondisi': 'rusak_ringan',
-              },
-            ],
-            'aktivitas_terkini': [
-              {
-                'deskripsi': 'Pemeliharaan AC Central Lt.2 dikirim untuk validasi',
-                'nama_pengguna': 'Budi Santoso',
-                'waktu': '10 menit yang lalu',
-              },
-              {
-                'deskripsi': 'Dokumen BAST-2025-081 telah dikonfirmasi',
-                'nama_pengguna': 'Rahmat Hidayat',
-                'waktu': '1 jam yang lalu',
-              },
-            ],
-          };
-          _error = null;
-          _isLoading = false;
-        });
-      }
+      setState(() {
+        _error = e.toString();
+        _isLoading = false;
+      });
     }
   }
 
@@ -146,7 +94,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 190),
               child: Text(
-                pengguna?.nama ?? 'Budi Santoso',
+                pengguna?.nama ?? '-',
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
@@ -441,20 +389,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildAsetTerbaruSection() {
-    final List asetList = _dashboardData?['aset_terbaru'] as List? ?? [
-      {
-        'nama_aset': 'MacBook Pro M2 Max',
-        'kode_aset': 'SN: MBP-2024-001',
-        'kondisi': 'baik',
-        'badge_label': 'BAIK',
-      },
-      {
-        'nama_aset': 'Toyota Avanza Veloz',
-        'kode_aset': 'Plat: B 1892 PQA',
-        'kondisi': 'pemeliharaan',
-        'badge_label': 'PEMELIHARAAN',
-      },
-    ];
+    final List asetList = _dashboardData?['aset_terbaru'] as List? ?? const [];
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
 

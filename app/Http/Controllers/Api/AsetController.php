@@ -254,10 +254,14 @@ class AsetController extends Controller
         $dataLama = $aset->only(['kondisi', 'status_operasional', 'kantor_id', 'divisi_id', 'penanggung_jawab_id']);
 
         if ($request->hasFile('foto')) {
+            $fotoLama = $aset->foto_aset;
             $aset->foto_aset = $request->file('foto')->store('aset', 'public');
+            if ($fotoLama) {
+                \Illuminate\Support\Facades\Storage::disk('public')->delete($fotoLama);
+            }
         }
 
-        $aset->fill($request->except('foto'));
+        $aset->fill($request->except(['foto', 'foto_aset', '_method']));
         $aset->save();
 
         AuditLogService::catatMutasiAset(

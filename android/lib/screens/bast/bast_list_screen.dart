@@ -36,7 +36,7 @@ class _BastListScreenState extends State<BastListScreen> {
     });
 
     try {
-      final res = await _apiService.get(ApiEndpoints.bast);
+      final res = await _apiService.get(ApiEndpoints.bast, queryParams: {'per_page': 100});
       final List raw = res['data'] is List ? res['data'] : (res['data']?['data'] ?? []);
       setState(() {
         _allBast = raw.map((item) => BastModel.fromJson(item)).toList();
@@ -44,34 +44,8 @@ class _BastListScreenState extends State<BastListScreen> {
         _isLoading = false;
       });
     } catch (e) {
-      // Fallback mock data matching Frame 09 when offline
       setState(() {
-        _allBast = [
-          BastModel(
-            id: 1,
-            nomorBast: 'BAST-2025-081',
-            jenisTransaksi: 'serah_terima',
-            tanggalBast: '14 Maret 2025',
-            statusBast: 'final',
-            catatan: 'Serah Terima Laptop Macbook Pro',
-            namaPenyerah: 'Rahmat Hidayat',
-            namaPenerima: 'Budi Santoso',
-            namaKantor: 'Kantor Pusat Jakarta',
-          ),
-          BastModel(
-            id: 2,
-            nomorBast: 'BAST-2025-082',
-            jenisTransaksi: 'pengembalian',
-            tanggalBast: '15 Maret 2025',
-            statusBast: 'draft',
-            catatan: 'Pengembalian Mobil Dinas',
-            namaPenyerah: 'Budi Santoso',
-            namaPenerima: 'Divisi Logistik',
-            namaKantor: 'Kantor Pusat Jakarta',
-          ),
-        ];
-        _error = null;
-        _filterBast();
+        _error = e.toString();
         _isLoading = false;
       });
     }

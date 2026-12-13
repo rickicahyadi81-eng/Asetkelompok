@@ -36,7 +36,7 @@ class PengadaanController extends Controller
             $query->where('status_pengadaan', $request->status);
         }
 
-        $daftar = $query->latest('id')->paginate(15);
+        $daftar = $query->latest('id')->paginate(min(max((int) $request->input('per_page', 15), 1), 100));
 
         return response()->json([
             'status' => 'success',
@@ -174,6 +174,21 @@ class PengadaanController extends Controller
                 'status' => 'error',
                 'pesan' => 'Akses ditolak: Hanya Kepala Kantor atau Administrator yang memiliki kewenangan persetujuan.',
             ], 403);
+        }
+
+        // Pemisahan tugas: pengaju tidak boleh memutus pengajuannya sendiri.
+        if ($pengadaan->pengaju_id === $pengguna->id) {
+            return response()->json([
+                'status' => 'error',
+                'pesan' => 'Pelanggaran otorisasi: Pengaju tidak boleh memutus pengajuan pengadaannya sendiri.',
+            ], 403);
+        }
+
+        if ($pengadaan->status_pengadaan !== 'menunggu_persetujuan_kepala_kantor') {
+            return response()->json([
+                'status' => 'error',
+                'pesan' => 'Pengadaan ini sudah diputus sebelumnya atau belum diajukan untuk persetujuan.',
+            ], 409);
         }
 
         $validator = Validator::make($request->all(), [

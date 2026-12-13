@@ -40,7 +40,7 @@ class _PengadaanListScreenState extends State<PengadaanListScreen> {
     });
 
     try {
-      final res = await _apiService.get(ApiEndpoints.pengadaan);
+      final res = await _apiService.get(ApiEndpoints.pengadaan, queryParams: {'per_page': 100});
       final List raw = res['data'] is List ? res['data'] : (res['data']?['data'] ?? []);
       setState(() {
         _allPengadaan = raw.map((item) => PengadaanModel.fromJson(item)).toList();
@@ -48,36 +48,8 @@ class _PengadaanListScreenState extends State<PengadaanListScreen> {
         _isLoading = false;
       });
     } catch (e) {
-      // Fallback mock data matching Frame 05 when offline
       setState(() {
-        _allPengadaan = [
-          PengadaanModel(
-            id: 1,
-            nomorPengadaan: 'PRC-2025-012',
-            judulPengadaan: 'Pengadaan Server Rack 42U',
-            deskripsiKebutuhan: 'Ekspansi kapasitas data center lantai 3',
-            alasanPengadaan: 'Ekspansi kapasitas data center',
-            estimasiTotalBiaya: 85000000,
-            tanggalPengajuan: '12 Mar 2025',
-            statusPengadaan: 'menunggu_persetujuan_kepala_kantor',
-            namaKantor: 'Kantor Pusat Jakarta',
-            namaPengaju: 'Budi Santoso',
-          ),
-          PengadaanModel(
-            id: 2,
-            nomorPengadaan: 'PRC-2025-008',
-            judulPengadaan: 'Pengadaan 5 Unit iPad Air M2',
-            deskripsiKebutuhan: 'Perangkat operasional inspeksi lapangan',
-            alasanPengadaan: 'Kebutuhan mobilitas tim opname',
-            estimasiTotalBiaya: 60000000,
-            tanggalPengajuan: '05 Mar 2025',
-            statusPengadaan: 'disetujui',
-            namaKantor: 'Kantor Pusat Jakarta',
-            namaPengaju: 'Divisi Operasional',
-          ),
-        ];
-        _error = null;
-        _filterPengadaan();
+        _error = e.toString();
         _isLoading = false;
       });
     }

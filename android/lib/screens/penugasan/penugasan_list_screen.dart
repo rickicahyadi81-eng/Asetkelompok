@@ -40,7 +40,7 @@ class _PenugasanListScreenState extends State<PenugasanListScreen> {
     });
 
     try {
-      final res = await _apiService.get(ApiEndpoints.penugasan);
+      final res = await _apiService.get(ApiEndpoints.penugasan, queryParams: {'per_page': 100});
       final List raw = res['data'] is List ? res['data'] : (res['data']?['data'] ?? []);
       setState(() {
         _allTasks = raw.map((item) => PenugasanModel.fromJson(item)).toList();
@@ -48,37 +48,8 @@ class _PenugasanListScreenState extends State<PenugasanListScreen> {
         _isLoading = false;
       });
     } catch (e) {
-      // Fallback mock data matching Frame 06 when offline
       setState(() {
-        _allTasks = [
-          PenugasanModel(
-            id: 1,
-            nomorPenugasan: 'TSK-2025-019',
-            jenisPenugasan: 'pemeliharaan',
-            prioritas: 'tinggi',
-            tanggalPenugasan: '14 Mar 2025',
-            tenggatWaktu: '20 Mar',
-            instruksi: 'Maintenance AC Central Lt.2',
-            statusPenugasan: 'sedang_dikerjakan',
-            namaPemberi: 'Rahmat Hidayat',
-            namaStaf: 'Budi Santoso',
-            catatanPelaksanaan: 'Pembersihan filter & penambahan freon R32.',
-          ),
-          PenugasanModel(
-            id: 2,
-            nomorPenugasan: 'TSK-2025-014',
-            jenisPenugasan: 'pemeliharaan',
-            prioritas: 'sedang',
-            tanggalPenugasan: '05 Mar 2025',
-            tenggatWaktu: '10 Mar',
-            instruksi: 'Servis Rutin Toyota Veloz',
-            statusPenugasan: 'selesai',
-            namaPemberi: 'Rahmat Hidayat',
-            namaStaf: 'Bengkel Resmi Toyota',
-          ),
-        ];
-        _error = null;
-        _filterTasks();
+        _error = e.toString();
         _isLoading = false;
       });
     }
@@ -236,6 +207,48 @@ class _PenugasanListScreenState extends State<PenugasanListScreen> {
     );
   }
 
+  /// Nama aset pertama (+ jumlah aset lainnya) supaya isi tugas terlihat tanpa membuka detail.
+  Widget _buildAsetRingkas(PenugasanModel task) {
+    final pertama = task.items.first;
+    final sisa = task.items.length - 1;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppColors.navyPrimary.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.devices_other_rounded, size: 18, color: AppColors.navyPrimary),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  pertama.namaAset ?? 'Aset #${pertama.asetId}',
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (pertama.nomorIndex != null)
+                  Text(
+                    pertama.nomorIndex!,
+                    style: const TextStyle(fontSize: 10.5, color: AppColors.orangePrimary),
+                  ),
+              ],
+            ),
+          ),
+          if (sisa > 0)
+            Text(
+              '+$sisa aset lain',
+              style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: Colors.grey),
+            ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildTaskCard(PenugasanModel task, bool isDark) {
     Color priorityColor = Colors.grey;
     if (task.prioritas == 'tinggi') priorityColor = AppColors.statusDanger;
@@ -277,6 +290,10 @@ class _PenugasanListScreenState extends State<PenugasanListScreen> {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
+          if (task.items.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            _buildAsetRingkas(task),
+          ],
           const SizedBox(height: 10),
           Wrap(
             spacing: 8,

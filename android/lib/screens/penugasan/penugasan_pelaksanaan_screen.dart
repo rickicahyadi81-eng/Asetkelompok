@@ -1,8 +1,7 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../core/constants/api_endpoints.dart';
 import '../../core/constants/colors.dart';
@@ -12,10 +11,35 @@ import '../../core/widgets/custom_badge.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../models/penugasan_model.dart';
 
-class PenugasanPelaksanaanScreen extends StatefulWidget {
-  final PenugasanModel? task;
+/// Pilihan kondisi aset; nilainya sama dengan validasi `kondisi_sesudah` di backend.
+const _pilihanKondisi = <String, String>{
+  'sangat_baik': 'Sangat Baik',
+  'baik': 'Baik',
+  'rusak_ringan': 'Rusak Ringan',
+  'rusak_berat': 'Rusak Berat',
+  'tidak_ekonomis': 'Tidak Ekonomis',
+};
 
-  const PenugasanPelaksanaanScreen({super.key, this.task});
+class _ItemChecklist {
+  final int asetId;
+  final String nama;
+  final String kode;
+  bool diperiksa;
+  String kondisi;
+
+  _ItemChecklist({
+    required this.asetId,
+    required this.nama,
+    required this.kode,
+    required this.diperiksa,
+    required this.kondisi,
+  });
+}
+
+class PenugasanPelaksanaanScreen extends StatefulWidget {
+  final PenugasanModel task;
+
+  const PenugasanPelaksanaanScreen({super.key, required this.task});
 
   @override
   State<PenugasanPelaksanaanScreen> createState() => _PenugasanPelaksanaanScreenState();
@@ -27,51 +51,25 @@ class _PenugasanPelaksanaanScreenState extends State<PenugasanPelaksanaanScreen>
   final ImagePicker _imagePicker = ImagePicker();
   final TextEditingController _catatanController = TextEditingController();
 
+  late final List<_ItemChecklist> _items;
   XFile? _foto;
-  bool get _hasAttachedPhoto => _foto != null;
   bool _isSubmitting = false;
-
-  late List<Map<String, dynamic>> _checklistItems;
 
   @override
   void initState() {
     super.initState();
-    if (widget.task != null && widget.task!.items.isNotEmpty) {
-      _checklistItems = widget.task!.items
-          .map((item) => {
-                'id': item.id,
-                'aset_id': item.asetId,
-                'nama': item.namaAset ?? 'Aset #${item.asetId}',
-                'kode': item.nomorIndex ?? '-',
-                'checked': item.kondisiSesudah != null,
-                'kondisi': item.kondisiSesudah ?? item.kondisiSebelum ?? 'baik',
-              })
-          .toList();
-    } else {
-      _checklistItems = [
-        {
-          'id': 1,
-          'nama': 'Dell XPS 15 9530 Developer',
-          'kode': 'AST-2024-ELK-09',
-          'checked': true,
-          'kondisi': 'baik',
-        },
-        {
-          'id': 2,
-          'nama': 'MacBook Pro M2 Max',
-          'kode': 'AST-2024-ELK-01',
-          'checked': true,
-          'kondisi': 'rusak_ringan',
-        },
-        {
-          'id': 3,
-          'nama': 'Proyektor Epson EB-X500',
-          'kode': 'AST-2023-ELK-14',
-          'checked': false,
-          'kondisi': 'belum_dicek',
-        },
-      ];
-    }
+    _items = widget.task.items
+        .map((item) => _ItemChecklist(
+              asetId: item.asetId,
+              nama: item.namaAset ?? 'Aset #${item.asetId}',
+              kode: item.nomorIndex ?? '-',
+              diperiksa: item.statusPengerjaan == 'selesai' && item.kondisiSesudah != null,
+              kondisi: _pilihanKondisi.containsKey(item.kondisiSesudah)
+                  ? item.kondisiSesudah!
+                  : (_pilihanKondisi.containsKey(item.kondisiSebelum) ? item.kondisiSebelum! : 'baik'),
+            ))
+        .toList();
+    _ambilFotoYangTertunda();
   }
 
   @override
@@ -80,8 +78,25 @@ class _PenugasanPelaksanaanScreenState extends State<PenugasanPelaksanaanScreen>
     super.dispose();
   }
 
-  int get _completedCount => _checklistItems.where((i) => i['checked'] == true).length;
-  bool get _allCompleted => _completedCount == _checklistItems.length && _hasAttachedPhoto;
+  int get _jumlahDiperiksa => _items.where((i) => i.diperiksa).length;
+  bool get _siapDikirim => _items.isNotEmpty && _jumlahDiperiksa == _items.length && _foto != null;
+
+  /// Di HP dengan RAM kecil, Android bisa menutup aplikasi selama kamera terbuka.
+  /// Foto yang sudah diambil lalu dikembalikan lewat retrieveLostData() saat aplikasi dibuka lagi.
+  Future<void> _ambilFotoYangTertunda() async {
+    if (!Platform.isAndroid) return;
+    try {
+      final hilang = await _imagePicker.retrieveLostData();
+      if (hilang.isEmpty || !mounted) return;
+      if (hilang.file != null) {
+        setState(() => _foto = hilang.file);
+      } else if (hilang.exception != null) {
+        _tampilkanPesan('Foto sebelumnya gagal diambil: ${hilang.exception!.message}', error: true);
+      }
+    } catch (_) {
+      // Tidak ada foto tertunda.
+    }
+  }
 
   Future<void> _pilihFoto() async {
     final sumber = await showModalBottomSheet<ImageSource>(
@@ -105,92 +120,113 @@ class _PenugasanPelaksanaanScreenState extends State<PenugasanPelaksanaanScreen>
       ),
     );
     if (sumber == null) return;
-    final foto = await _imagePicker.pickImage(source: sumber, imageQuality: 70, maxWidth: 1600);
-    if (foto != null && mounted) setState(() => _foto = foto);
+
+    try {
+      final foto = await _imagePicker.pickImage(source: sumber, imageQuality: 70, maxWidth: 1600);
+      if (foto != null && mounted) setState(() => _foto = foto);
+    } on PlatformException catch (e) {
+      final ditolak = e.code.contains('access_denied') || e.code.contains('permission');
+      _tampilkanPesan(
+        ditolak
+            ? 'Izin kamera/galeri ditolak. Aktifkan di Pengaturan > Aplikasi > SI-ASET > Izin.'
+            : 'Gagal membuka ${sumber == ImageSource.camera ? 'kamera' : 'galeri'}: ${e.message ?? e.code}',
+        error: true,
+      );
+    }
   }
 
-  Future<void> _submitLaporan() async {
-    if (!_allCompleted) return;
+  Future<void> _pilihKondisi(_ItemChecklist item) async {
+    final dipilih = await showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+              child: Text('Kondisi ${item.nama}', style: const TextStyle(fontWeight: FontWeight.bold)),
+            ),
+            ..._pilihanKondisi.entries.map((e) => RadioListTile<String>(
+                  value: e.key,
+                  groupValue: item.kondisi,
+                  title: Text(e.value),
+                  onChanged: (v) => Navigator.pop(ctx, v),
+                )),
+          ],
+        ),
+      ),
+    );
+    if (dipilih != null) {
+      setState(() {
+        item.kondisi = dipilih;
+        item.diperiksa = true;
+      });
+    }
+  }
 
+  Future<void> _kirimLaporan() async {
+    if (!_siapDikirim || _isSubmitting) return;
     setState(() => _isSubmitting = true);
+
+    final task = widget.task;
+    final catatan = _catatanController.text.trim().isNotEmpty
+        ? _catatanController.text.trim()
+        : 'Seluruh aset telah diperiksa sesuai kondisi di lapangan.';
+
     try {
-      if (widget.task != null) {
-        final catatan = _catatanController.text.trim().isNotEmpty
-            ? _catatanController.text.trim()
-            : 'Seluruh item checklist telah diperiksa dan sesuai kondisi lapangan.';
-
-        // 1) Simpan hasil checklist + foto bukti (multipart) ke /kerjakan
-        final token = await _apiService.getToken();
-        final req = http.MultipartRequest('POST', Uri.parse(ApiEndpoints.penugasanKerjakan(widget.task!.id)))
-          ..headers['Accept'] = 'application/json'
-          ..fields['catatan_pelaksanaan'] = catatan;
-        if (token != null) req.headers['Authorization'] = 'Bearer $token';
-        var i = 0;
-        for (final item in _checklistItems) {
-          if (item['aset_id'] == null) continue;
-          req.fields['detail_aset[$i][aset_id]'] = '${item['aset_id']}';
-          req.fields['detail_aset[$i][kondisi_sesudah]'] = '${item['kondisi']}';
-          i++;
-        }
-        req.files.add(await http.MultipartFile.fromPath('foto', _foto!.path));
-        final res = await http.Response.fromStream(await req.send());
-        if (res.statusCode >= 400) {
-          String pesan = 'Status ${res.statusCode}';
-          try {
-            pesan = jsonDecode(res.body)['pesan'] ?? pesan;
-          } catch (_) {}
-          throw pesan;
-        }
-
-        // 2) Ajukan validasi ke manajer
-        await _apiService.post(
-          ApiEndpoints.penugasanKirimValidasi(widget.task!.id),
-          {
-            'catatan_pelaksanaan': catatan,
-            'kondisi_sesudah': 'baik',
-          },
-        );
+      // 1) Simpan hasil pemeriksaan + foto bukti.
+      final fields = <String, String>{'catatan_pelaksanaan': catatan};
+      for (var i = 0; i < _items.length; i++) {
+        fields['detail_aset[$i][aset_id]'] = '${_items[i].asetId}';
+        fields['detail_aset[$i][kondisi_sesudah]'] = _items[i].kondisi;
       }
+      await _apiService.multipartPost(
+        ApiEndpoints.penugasanKerjakan(task.id),
+        fields: fields,
+        file: File(_foto!.path),
+      );
 
-      if (_firebaseService.isInitialized) {
+      // 2) Ajukan validasi ke manajer.
+      await _apiService.post(ApiEndpoints.penugasanKirimValidasi(task.id));
+    } catch (e) {
+      if (mounted) setState(() => _isSubmitting = false);
+      _tampilkanPesan('Gagal mengirim laporan: $e', error: true);
+      return;
+    }
+
+    // 3) Catatan di Firestore hanya pelengkap; kegagalannya tidak membatalkan laporan
+    //    yang sudah tersimpan di server.
+    if (_firebaseService.isInitialized) {
+      try {
         await _firebaseService.kirimNotifikasiFirebase(
           judul: 'Laporan Tugas Menunggu Validasi',
-          pesan:
-              'Tugas "${widget.task?.nomorPenugasan ?? 'SPK Lapangan'}" telah diselesaikan staf dan siap divalidasi Manajer.',
+          pesan: 'Tugas "${task.nomorPenugasan}" telah diselesaikan staf dan siap divalidasi Manajer.',
           tipe: 'penugasan',
           pengirim: 'Staf Pelaksana',
         );
-      }
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Laporan pelaksanaan tugas berhasil dikirim ke Manajer'),
-            backgroundColor: AppColors.statusSuccess,
-          ),
-        );
-        Navigator.pop(context, true);
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Gagal mengirim laporan: $e'), backgroundColor: AppColors.statusDanger),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _isSubmitting = false);
+      } catch (_) {}
     }
+
+    if (!mounted) return;
+    _tampilkanPesan('Laporan pelaksanaan tugas berhasil dikirim ke Manajer');
+    Navigator.pop(context, true);
+  }
+
+  void _tampilkanPesan(String pesan, {bool error = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(pesan),
+      backgroundColor: error ? AppColors.statusDanger : AppColors.statusSuccess,
+    ));
   }
 
   @override
   Widget build(BuildContext context) {
-    final total = _checklistItems.length;
-    final progress = total > 0 ? _completedCount / total : 0.0;
+    final total = _items.length;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Pelaksanaan Tugas'),
-      ),
+      appBar: AppBar(title: const Text('Pelaksanaan Tugas')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -205,180 +241,17 @@ class _PenugasanPelaksanaanScreenState extends State<PenugasanPelaksanaanScreen>
               ),
             ),
             const SizedBox(height: 8),
-            Text(
-              widget.task?.instruksi ?? 'Stock Opname Aset IT Lantai 3',
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
+            Text(widget.task.instruksi, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 4),
+            Text(widget.task.nomorPenugasan, style: const TextStyle(fontSize: 12, color: Colors.grey)),
             const SizedBox(height: 16),
-
-            // Checklist Card with Progress Bar
-            GlassCard(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'Checklist Aset',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
-                      ),
-                      Text(
-                        '$_completedCount dari $total Selesai',
-                        style: const TextStyle(fontSize: 12, color: Colors.grey, fontWeight: FontWeight.w600),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(6),
-                    child: LinearProgressIndicator(
-                      value: progress,
-                      minHeight: 7,
-                      backgroundColor: Colors.grey.shade200,
-                      valueColor: const AlwaysStoppedAnimation<Color>(AppColors.orangePrimary),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-
-                  ...List.generate(_checklistItems.length, (index) {
-                    final item = _checklistItems[index];
-                    final isChecked = item['checked'] == true;
-                    return Container(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      decoration: BoxDecoration(
-                        border: index > 0
-                            ? Border(top: BorderSide(color: Colors.grey.withValues(alpha: 0.15)))
-                            : null,
-                      ),
-                      child: Row(
-                        children: [
-                          InkWell(
-                            onTap: () {
-                              setState(() {
-                                item['checked'] = !isChecked;
-                                item['kondisi'] = item['checked'] ? 'baik' : 'belum_dicek';
-                              });
-                            },
-                            borderRadius: BorderRadius.circular(6),
-                            child: Container(
-                              width: 24,
-                              height: 24,
-                              decoration: BoxDecoration(
-                                color: isChecked ? AppColors.statusSuccess : Colors.transparent,
-                                borderRadius: BorderRadius.circular(6),
-                                border: Border.all(
-                                  color: isChecked ? AppColors.statusSuccess : Colors.grey.shade400,
-                                  width: 2,
-                                ),
-                              ),
-                              child: isChecked
-                                  ? const Icon(Icons.check, size: 16, color: Colors.white)
-                                  : null,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  item['nama'] as String,
-                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                                ),
-                                Text(
-                                  item['kode'] as String,
-                                  style: const TextStyle(fontSize: 11, color: Colors.grey),
-                                ),
-                              ],
-                            ),
-                          ),
-                          if (isChecked)
-                            CustomBadge.kondisi(item['kondisi'] as String)
-                          else
-                            const Text(
-                              'BELUM DICEK',
-                              style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.grey),
-                            ),
-                        ],
-                      ),
-                    );
-                  }),
-                ],
-              ),
-            ),
-
+            _buildChecklist(total),
             const SizedBox(height: 16),
-
-            // Upload Foto Bukti (Wajib)
-            const Text(
-              'Upload Foto Bukti (Wajib)',
-              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
-            ),
+            const Text('Foto Bukti (Wajib)', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
             const SizedBox(height: 6),
-            InkWell(
-              onTap: _pilihFoto,
-              borderRadius: BorderRadius.circular(14),
-              child: Container(
-                height: 92,
-                decoration: BoxDecoration(
-                  color: _hasAttachedPhoto
-                      ? AppColors.statusSuccess.withValues(alpha: 0.08)
-                      : Theme.of(context).cardColor,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: _hasAttachedPhoto ? AppColors.statusSuccess : Colors.grey.shade300,
-                    width: 1.5,
-                  ),
-                ),
-                child: _hasAttachedPhoto
-                    ? Row(
-                        children: [
-                          ClipRRect(
-                            borderRadius: const BorderRadius.horizontal(left: Radius.circular(13)),
-                            child: Image.file(File(_foto!.path), width: 92, height: 92, fit: BoxFit.cover),
-                          ),
-                          const SizedBox(width: 12),
-                          const Expanded(
-                            child: Text(
-                              'Foto bukti terlampir (ketuk untuk ganti)',
-                              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppColors.statusSuccess),
-                            ),
-                          ),
-                        ],
-                      )
-                    : Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      _hasAttachedPhoto ? Icons.check_circle_rounded : Icons.camera_alt_outlined,
-                      color: _hasAttachedPhoto ? AppColors.statusSuccess : AppColors.orangePrimary,
-                      size: 28,
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      _hasAttachedPhoto
-                          ? 'Foto Bukti Kondisi Sebelum & Sesudah Terlampir (Ketuk untuk ubah)'
-                          : 'Ambil Foto Kondisi Sebelum & Sesudah',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: _hasAttachedPhoto ? FontWeight.bold : FontWeight.normal,
-                        color: _hasAttachedPhoto ? AppColors.statusSuccess : Colors.grey.shade600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
+            _buildFoto(),
             const SizedBox(height: 16),
-
-            // Catatan Temuan
-            const Text(
-              'Catatan Temuan',
-              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
-            ),
+            const Text('Catatan Temuan', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
             const SizedBox(height: 6),
             TextField(
               controller: _catatanController,
@@ -389,34 +262,171 @@ class _PenugasanPelaksanaanScreenState extends State<PenugasanPelaksanaanScreen>
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
               ),
             ),
-
             const SizedBox(height: 20),
-
-            // Submit Button (Poka-Yoke: disabled until all checklist items & photo are completed)
             ElevatedButton(
-              onPressed: (_allCompleted && !_isSubmitting) ? _submitLaporan : null,
+              onPressed: (_siapDikirim && !_isSubmitting) ? _kirimLaporan : null,
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.orangePrimary,
                 disabledBackgroundColor: Colors.grey.shade300,
                 padding: const EdgeInsets.symmetric(vertical: 15),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
-              child: Text(
-                _isSubmitting ? 'MENGIRIM LAPORAN...' : 'KIRIM LAPORAN KE MANAJER',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: _allCompleted ? Colors.white : Colors.grey.shade600,
-                ),
-              ),
+              child: _isSubmitting
+                  ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+                    )
+                  : Text(
+                      'KIRIM LAPORAN KE MANAJER',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: _siapDikirim ? Colors.white : Colors.grey.shade600,
+                      ),
+                    ),
             ),
             const SizedBox(height: 6),
-            const Text(
-              '*Selesaikan semua checklist & foto bukti untuk mengirim',
+            Text(
+              _siapDikirim
+                  ? 'Laporan akan diteruskan ke Manajer untuk divalidasi.'
+                  : '*Periksa semua aset (pilih kondisinya) dan lampirkan foto bukti untuk mengirim.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 10.5, color: Colors.grey),
+              style: const TextStyle(fontSize: 10.5, color: Colors.grey),
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildChecklist(int total) {
+    return GlassCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text('Checklist Aset', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
+              Text(
+                '$_jumlahDiperiksa dari $total diperiksa',
+                style: const TextStyle(fontSize: 12, color: Colors.grey, fontWeight: FontWeight.w600),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: LinearProgressIndicator(
+              value: total > 0 ? _jumlahDiperiksa / total : 0,
+              minHeight: 7,
+              backgroundColor: Colors.grey.shade200,
+              valueColor: const AlwaysStoppedAnimation<Color>(AppColors.orangePrimary),
+            ),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Ketuk aset untuk memilih kondisinya setelah diperiksa.',
+            style: TextStyle(fontSize: 11, color: Colors.grey),
+          ),
+          const SizedBox(height: 4),
+          if (_items.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: Text(
+                'Tugas ini tidak memiliki aset. Hubungi Manajer pemberi tugas.',
+                style: TextStyle(fontStyle: FontStyle.italic, color: Colors.grey),
+              ),
+            ),
+          for (var i = 0; i < _items.length; i++) _buildItem(_items[i], i > 0),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildItem(_ItemChecklist item, bool garisAtas) {
+    return InkWell(
+      onTap: () => _pilihKondisi(item),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(
+          border: garisAtas ? Border(top: BorderSide(color: Colors.grey.withValues(alpha: 0.15))) : null,
+        ),
+        child: Row(
+          children: [
+            Icon(
+              item.diperiksa ? Icons.check_circle_rounded : Icons.radio_button_unchecked,
+              color: item.diperiksa ? AppColors.statusSuccess : Colors.grey.shade400,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(item.nama, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                  Text(item.kode, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                ],
+              ),
+            ),
+            if (item.diperiksa)
+              CustomBadge.kondisi(item.kondisi)
+            else
+              const Text(
+                'PILIH KONDISI',
+                style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.orangePrimary),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFoto() {
+    final adaFoto = _foto != null;
+    return InkWell(
+      onTap: _isSubmitting ? null : _pilihFoto,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        height: 92,
+        decoration: BoxDecoration(
+          color: adaFoto ? AppColors.statusSuccess.withValues(alpha: 0.08) : Theme.of(context).cardColor,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: adaFoto ? AppColors.statusSuccess : Colors.grey.shade300, width: 1.5),
+        ),
+        child: adaFoto
+            ? Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: const BorderRadius.horizontal(left: Radius.circular(13)),
+                    child: Image.file(
+                      File(_foto!.path),
+                      width: 92,
+                      height: 92,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => const SizedBox(width: 92, child: Icon(Icons.broken_image_outlined)),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Text(
+                      'Foto bukti terlampir (ketuk untuk ganti)',
+                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppColors.statusSuccess),
+                    ),
+                  ),
+                ],
+              )
+            : Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.camera_alt_outlined, color: AppColors.orangePrimary, size: 28),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Ambil foto kondisi aset di lapangan',
+                    style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
+                  ),
+                ],
+              ),
       ),
     );
   }

@@ -37,7 +37,7 @@ class BastController extends Controller
             $query->where('status_bast', $request->status);
         }
 
-        $daftar = $query->latest('id')->paginate(15);
+        $daftar = $query->latest('id')->paginate(min(max((int) $request->input('per_page', 15), 1), 100));
 
         return response()->json([
             'status' => 'success',
@@ -151,6 +151,40 @@ class BastController extends Controller
             ], 422);
         }
 
+        // Urutan bisnis: penyerah & penerima menandatangani dulu, baru manajer.
+        $peran = $request->peran_penanda_tangan;
+        if ($peran === 'manajer') {
+            if (!$pengguna->memilikiPeran('manajer') && !$pengguna->memilikiPeran('admin')) {
+                return response()->json([
+                    'status' => 'error',
+                    'pesan' => 'Akses ditolak: Hanya Manajer atau Admin yang menandatangani sebagai manajer.',
+                ], 403);
+            }
+            if ($bast->status_bast !== 'menunggu_persetujuan_manajer') {
+                return response()->json([
+                    'status' => 'error',
+                    'pesan' => $bast->status_bast === 'selesai_disahkan'
+                        ? 'BAST ini sudah disahkan.'
+                        : 'Manajer baru bisa menandatangani setelah pihak penyerah dan penerima menandatangani.',
+                ], 409);
+            }
+        } else {
+            if (!in_array($bast->status_bast, ['draft', 'menunggu_tanda_tangan'], true)) {
+                return response()->json([
+                    'status' => 'error',
+                    'pesan' => 'Tanda tangan pihak penyerah/penerima sudah lengkap dan tidak bisa diubah lagi.',
+                ], 409);
+            }
+            // Penanda tangan harus pihak yang tercantum di BAST (admin boleh mewakili).
+            $pihakId = $peran === 'penyerah' ? $bast->pihak_penyerah_id : $bast->pihak_penerima_id;
+            if ($pihakId !== $pengguna->id && !$pengguna->memilikiPeran('admin')) {
+                return response()->json([
+                    'status' => 'error',
+                    'pesan' => "Akses ditolak: Anda bukan pihak {$peran} pada BAST ini.",
+                ], 403);
+            }
+        }
+
         // Simpan gambar TTD sebagai file PNG; kolom file_tanda_tangan hanya menyimpan path (varchar 255).
         $base64 = preg_replace('#^data:image/\w+;base64,#', '', $request->gambar_tanda_tangan_base64);
         $biner = base64_decode($base64, true);
@@ -182,7 +216,8 @@ class BastController extends Controller
         );
 
         // Jika kedua pihak sudah menandatangani, status menjadi menunggu persetujuan manajer
-        $jumlahTtd = TandaTanganElektronik::where('entitas_tipe', 'bast')->where('entitas_id', $bast->id)->count();
+        $jumlahTtd = TandaTanganElektronik::where('entitas_tipe', 'bast')->where('entitas_id', $bast->id)
+            ->whereIn('peran_penanda_tangan', ['penyerah', 'penerima'])->count();
         if ($jumlahTtd >= 2 && in_array($bast->status_bast, ['draft', 'menunggu_tanda_tangan'], true)) {
             $bast->update(['status_bast' => 'menunggu_persetujuan_manajer']);
         }
@@ -209,6 +244,15 @@ class BastController extends Controller
                 'status' => 'error',
                 'pesan' => 'Akses ditolak: Hanya Manajer atau Admin yang berhak mengesahkan BAST.',
             ], 403);
+        }
+
+        if ($bast->status_bast !== 'menunggu_persetujuan_manajer') {
+            return response()->json([
+                'status' => 'error',
+                'pesan' => $bast->status_bast === 'selesai_disahkan'
+                    ? 'BAST ini sudah disahkan sebelumnya.'
+                    : 'BAST belum bisa disahkan: pihak penyerah dan penerima wajib menandatangani terlebih dahulu.',
+            ], 409);
         }
 
         DB::transaction(function () use ($bast, $pengguna) {

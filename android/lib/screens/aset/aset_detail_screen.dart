@@ -1,4 +1,8 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -7,6 +11,7 @@ import '../../core/constants/api_endpoints.dart';
 import '../../core/constants/colors.dart';
 import '../../core/providers/auth_provider.dart';
 import '../../core/services/api_service.dart';
+import '../../core/widgets/aset_foto.dart';
 import '../../core/widgets/custom_badge.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../models/aset_model.dart';
@@ -46,16 +51,90 @@ class _AsetDetailScreenState extends State<AsetDetailScreen> {
           _riwayatList = res['data']['riwayat'] ?? [];
         });
       }
-    } catch (_) {
-      // Ignore error and retain passed asset
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal memuat data terbaru: $e'), backgroundColor: AppColors.statusDanger),
+        );
+      }
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
   }
 
+  bool _isUploadingFoto = false;
+
+  Future<void> _gantiFoto() async {
+    final sumber = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.camera_alt_outlined),
+              title: const Text('Ambil dari Kamera'),
+              onTap: () => Navigator.pop(ctx, ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Pilih dari Galeri'),
+              onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (sumber == null) return;
+
+    try {
+      final foto = await ImagePicker().pickImage(source: sumber, imageQuality: 75, maxWidth: 1600);
+      if (foto == null) return;
+      setState(() => _isUploadingFoto = true);
+      // PUT multipart tidak dibaca PHP, jadi kirim POST dengan _method=PUT (method spoofing Laravel).
+      await _apiService.multipartPost(
+        '${ApiEndpoints.aset}/${_aset.id}',
+        fields: {'_method': 'PUT'},
+        file: File(foto.path),
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Foto aset berhasil diperbarui')));
+      }
+      await _loadDetail();
+    } on PlatformException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Gagal membuka kamera/galeri: ${e.message ?? e.code}'),
+          backgroundColor: AppColors.statusDanger,
+        ));
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal mengunggah foto: $e'), backgroundColor: AppColors.statusDanger),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isUploadingFoto = false);
+    }
+  }
+
+  void _lihatFoto() {
+    showDialog(
+      context: context,
+      builder: (ctx) => Dialog(
+        insetPadding: const EdgeInsets.all(12),
+        clipBehavior: Clip.antiAlias,
+        child: InteractiveViewer(
+          child: Image.network(ApiEndpoints.storageUrl(_aset.fotoAset!), fit: BoxFit.contain),
+        ),
+      ),
+    );
+  }
+
   void _showOpnameDialog() {
     String selectedKondisi = _aset.kondisi;
-    String selectedStatusInventaris = 'sesuai_lokasi';
+    String selectedStatusInventaris = 'ditemukan';
     final TextEditingController catatanController = TextEditingController();
 
     showDialog(
@@ -94,8 +173,8 @@ class _AsetDetailScreenState extends State<AsetDetailScreen> {
                   value: selectedStatusInventaris,
                   isExpanded: true,
                   items: const [
-                    DropdownMenuItem(value: 'sesuai_lokasi', child: Text('Ditemukan & Sesuai Lokasi')),
-                    DropdownMenuItem(value: 'beda_lokasi', child: Text('Ditemukan di Lokasi Lain')),
+                    DropdownMenuItem(value: 'ditemukan', child: Text('Ditemukan & Sesuai Lokasi')),
+                    DropdownMenuItem(value: 'lokasi_berbeda', child: Text('Ditemukan di Lokasi Lain')),
                     DropdownMenuItem(value: 'rusak', child: Text('Ditemukan Dalam Keadaan Rusak')),
                     DropdownMenuItem(value: 'hilang', child: Text('Tidak Ditemukan / Hilang')),
                   ],
@@ -182,31 +261,36 @@ class _AsetDetailScreenState extends State<AsetDetailScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Asset Photo Banner (Matching Frame 04)
-                  Container(
-                    height: 170,
-                    decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    alignment: Alignment.center,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                  // Foto profil aset
+                  SizedBox(
+                    height: 220,
+                    child: Stack(
+                      fit: StackFit.expand,
                       children: [
-                        Icon(
-                          Icons.laptop_mac_rounded,
-                          size: 44,
-                          color: isDark ? Colors.white54 : const Color(0xFF64748B),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'FOTO ASET (${_aset.namaAset})',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13,
-                            color: isDark ? Colors.white70 : const Color(0xFF64748B),
+                        GestureDetector(
+                          onTap: _aset.fotoAset == null ? null : () => _lihatFoto(),
+                          child: Hero(
+                            tag: 'aset-foto-${_aset.id}',
+                            child: AsetFoto(
+                              fotoPath: _aset.fotoAset,
+                              kategori: _aset.namaKategori,
+                              borderRadius: BorderRadius.circular(16),
+                              iconSize: 64,
+                            ),
                           ),
                         ),
+                        if (canAssignTask)
+                          Positioned(
+                            right: 10,
+                            bottom: 10,
+                            child: FilledButton.tonalIcon(
+                              onPressed: _isUploadingFoto ? null : _gantiFoto,
+                              icon: _isUploadingFoto
+                                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                                  : const Icon(Icons.photo_camera_outlined, size: 18),
+                              label: Text(_aset.fotoAset == null ? 'Tambah Foto' : 'Ganti Foto'),
+                            ),
+                          ),
                       ],
                     ),
                   ),
@@ -217,7 +301,7 @@ class _AsetDetailScreenState extends State<AsetDetailScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       CustomBadge(
-                        text: (_aset.namaKategori ?? 'ELEKTRONIK').toUpperCase(),
+                        text: (_aset.namaKategori ?? '-').toUpperCase(),
                         backgroundColor: AppColors.statusInfo.withValues(alpha: 0.15),
                         textColor: AppColors.navyPrimary,
                       ),
@@ -247,11 +331,11 @@ class _AsetDetailScreenState extends State<AsetDetailScreen> {
                           style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
                         ),
                         const SizedBox(height: 10),
-                        _buildInfoRow('Nomor Seri:', _aset.nomorSeri ?? 'DXP9530-88192'),
+                        _buildInfoRow('Nomor Seri:', _aset.nomorSeri ?? '-'),
                         _buildInfoRow('Tahun Perolehan:', _aset.tanggalPerolehan.isNotEmpty ? _aset.tanggalPerolehan.split('-').first : '2024'),
-                        _buildInfoRow('Pengguna Aset:', _aset.namaPenanggungJawab ?? 'Budi Santoso'),
-                        _buildInfoRow('Lokasi:', _aset.namaDivisi ?? 'Lantai 3 - Ruang IT'),
-                        _buildInfoRow('Kantor:', _aset.namaKantor ?? 'Kantor Pusat Jakarta'),
+                        _buildInfoRow('Pengguna Aset:', _aset.namaPenanggungJawab ?? '-'),
+                        _buildInfoRow('Lokasi:', _aset.namaDivisi ?? '-'),
+                        _buildInfoRow('Kantor:', _aset.namaKantor ?? '-'),
                       ],
                     ),
                   ),

@@ -42,15 +42,8 @@ class _LaporanScreenState extends State<LaporanScreen> {
         _isLoading = false;
       });
     } catch (e) {
-      // Fallback mock data matching Frame 12 when offline
       setState(() {
-        _summary = {
-          'total_aset': 142,
-          'total_nilai_perolehan': 1450000000,
-          'total_akumulasi_penyusutan': 290000000,
-          'total_nilai_buku': 1160000000,
-        };
-        _error = null;
+        _error = e.toString();
         _isLoading = false;
       });
     }

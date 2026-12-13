@@ -68,7 +68,6 @@ class _BastDetailScreenState extends State<BastDetailScreen> {
     if (bolehSahkan && _bast.statusBast == 'menunggu_persetujuan_manajer') return 'manajer';
     if (pengguna.id == _bast.pihakPenerimaId) return 'penerima';
     if (pengguna.id == _bast.pihakPenyerahId) return 'penyerah';
-    if (pengguna.isManajer || pengguna.isAdmin) return 'manajer';
     return null;
   }
 

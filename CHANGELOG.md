@@ -2,6 +2,26 @@
 
 Perubahan penting per pertemuan, terbaru di atas. Rincian tiap pertemuan ada di [`docs/`](docs/README.md).
 
+## [Audit aplikasi] (branch `fix/audit-proses-bisnis-mobile`, belum dirilis)
+### Ditambahkan
+- Foto profil aset: daftar aset bergaya marketplace (grid + foto), foto besar di detail aset, tombol Tambah/Ganti Foto (Admin/Manajer).
+- Layar **Tambah Aset Baru** dengan foto dari kamera/galeri.
+- Kartu daftar penugasan menampilkan nama dan kode aset.
+- Detail penugasan menampilkan foto bukti asli dari staf (bisa diperbesar).
+
+### Diperbaiki
+- Pelaksanaan tugas: foto kamera tidak hilang bila Android menutup aplikasi saat kamera terbuka (`retrieveLostData`), error/izin kamera ditampilkan, staf memilih kondisi tiap aset, data dummy dihapus, gagal Firestore tidak lagi membatalkan laporan yang sudah tersimpan.
+- Tombol "Kirim Hasil & Bukti Pekerjaan" yang mengirim tanpa foto (selalu gagal) dihapus; alur tunggal lewat checklist.
+- Opname aset selalu gagal 422 karena nilai `status_inventaris` tidak cocok dengan backend.
+- 8 layar menampilkan data palsu saat server error; kini tampil pesan error + Coba Lagi.
+- Daftar aset/penugasan/pengadaan/BAST hanya memuat 15 data pertama; kini hingga 100.
+- Aturan proses bisnis di backend:
+  - Penugasan: urutan status ditegakkan (kerjakan → kirim validasi → validasi), semua aset wajib diperiksa sebelum diajukan.
+  - Pengadaan: tidak bisa diputus dua kali; pengaju tidak boleh memutus pengajuannya sendiri.
+  - BAST: penyerah/penerima harus pihak yang tercantum; manajer menandatangani dan mengesahkan hanya setelah keduanya menandatangani.
+  - Pemeliharaan: staf tidak bisa langsung mencatat status "disetujui".
+  - `PUT /aset/{id}` hanya untuk Admin/Manajer.
+
 ## [Pertemuan 10] (branch `feat/firebase-backend-100`, belum dirilis)
 ### Ditambahkan
 - Firebase Authentication di Flutter: login Google, daftar akun + email verifikasi, lupa kata sandi lewat email reset (`e73f069`).

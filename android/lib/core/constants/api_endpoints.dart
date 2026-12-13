@@ -21,6 +21,12 @@ class ApiEndpoints {
     baseUrl = url;
   }
 
+  /// URL publik file yang disimpan Laravel di disk `public` (butuh `php artisan storage:link`).
+  static String storageUrl(String path) {
+    final origin = baseUrl.replaceFirst(RegExp(r'/api/v1/?$'), '');
+    return '$origin/storage/$path';
+  }
+
   // Auth
   static String get login => '$baseUrl/auth/login';
   static String get firebaseSync => '$baseUrl/auth/firebase-sync';

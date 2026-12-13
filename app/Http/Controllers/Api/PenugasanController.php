@@ -40,7 +40,7 @@ class PenugasanController extends Controller
             $query->where('jenis_penugasan', $request->jenis);
         }
 
-        $daftar = $query->latest('id')->paginate(15);
+        $daftar = $query->latest('id')->paginate(min(max((int) $request->input('per_page', 15), 1), 100));
 
         return response()->json([
             'status' => 'success',
@@ -160,6 +160,13 @@ class PenugasanController extends Controller
             ], 403);
         }
 
+        if (!in_array($tugas->status_penugasan, ['diberikan', 'revisi', 'sedang_dikerjakan'], true)) {
+            return response()->json([
+                'status' => 'error',
+                'pesan' => 'Tugas ini tidak bisa dikerjakan lagi karena berstatus ' . str_replace('_', ' ', $tugas->status_penugasan) . '.',
+            ], 409);
+        }
+
         $validator = Validator::make($request->all(), [
             'catatan_pelaksanaan' => 'required|string',
             'detail_aset' => 'nullable|array',
@@ -224,13 +231,27 @@ class PenugasanController extends Controller
     public function kirimValidasi(Request $request, $id): JsonResponse
     {
         $pengguna = $request->user();
-        $tugas = PenugasanStaf::findOrFail($id);
+        $tugas = PenugasanStaf::with('detail')->findOrFail($id);
 
         if ($tugas->staf_pelaksana_id !== $pengguna->id && !$pengguna->memilikiPeran('admin')) {
             return response()->json([
                 'status' => 'error',
                 'pesan' => 'Akses ditolak.',
             ], 403);
+        }
+
+        if ($tugas->status_penugasan !== 'sedang_dikerjakan') {
+            return response()->json([
+                'status' => 'error',
+                'pesan' => 'Hanya tugas yang sedang dikerjakan yang bisa diajukan untuk validasi.',
+            ], 409);
+        }
+
+        if ($tugas->detail->contains(fn ($d) => $d->status_pengerjaan !== 'selesai' || !$d->kondisi_sesudah)) {
+            return response()->json([
+                'status' => 'error',
+                'pesan' => 'Semua aset pada tugas ini wajib diperiksa dan diisi kondisinya sebelum diajukan.',
+            ], 422);
         }
 
         // Cek bukti foto
@@ -277,6 +298,13 @@ class PenugasanController extends Controller
                 'status' => 'error',
                 'pesan' => 'Pelanggaran otorisasi: Staf tidak diizinkan memvalidasi pekerjaannya sendiri.',
             ], 403);
+        }
+
+        if ($tugas->status_penugasan !== 'menunggu_validasi') {
+            return response()->json([
+                'status' => 'error',
+                'pesan' => 'Tugas ini belum diajukan staf atau sudah divalidasi sebelumnya.',
+            ], 409);
         }
 
         $validator = Validator::make($request->all(), [

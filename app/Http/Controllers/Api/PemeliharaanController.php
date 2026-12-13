@@ -93,6 +93,14 @@ class PemeliharaanController extends Controller
             ], 422);
         }
 
+        // Pemisahan tugas: hanya Manajer/Admin yang boleh langsung mencatat pemeliharaan sebagai disetujui.
+        if ($request->status === 'disetujui' && !$pengguna->memilikiPeran('manajer') && !$pengguna->memilikiPeran('admin')) {
+            return response()->json([
+                'status' => 'error',
+                'pesan' => 'Pemeliharaan harus divalidasi Manajer. Ajukan dengan status menunggu validasi.',
+            ], 403);
+        }
+
         $aset = Aset::findOrFail($request->aset_id);
 
         $fotoSebelumPath = null;

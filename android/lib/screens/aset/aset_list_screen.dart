@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 import '../../core/constants/api_endpoints.dart';
 import '../../core/constants/colors.dart';
+import '../../core/providers/auth_provider.dart';
 import '../../core/services/api_service.dart';
+import '../../core/widgets/aset_foto.dart';
 import '../../core/widgets/custom_badge.dart';
-import '../../core/widgets/glass_card.dart';
 import '../../models/aset_model.dart';
 import 'aset_detail_screen.dart';
+import 'aset_form_screen.dart';
 
 class AsetListScreen extends StatefulWidget {
   const AsetListScreen({super.key});
@@ -50,7 +53,7 @@ class _AsetListScreenState extends State<AsetListScreen> with SingleTickerProvid
     });
 
     try {
-      final res = await _apiService.get(ApiEndpoints.aset);
+      final res = await _apiService.get(ApiEndpoints.aset, queryParams: {'per_page': 100});
       final List rawList = res['data'] is List ? res['data'] : (res['data']?['data'] ?? []);
       setState(() {
         _allAset = rawList.map((item) => AsetModel.fromJson(item)).toList();
@@ -58,52 +61,8 @@ class _AsetListScreenState extends State<AsetListScreen> with SingleTickerProvid
         _isLoading = false;
       });
     } catch (e) {
-      // Fallback mock data matching Frame 03 when offline
       setState(() {
-        _allAset = [
-          AsetModel(
-            id: 1,
-            nomorIndex: 'AST-2024-ELK-09',
-            namaAset: 'Dell XPS 15 9530 Developer',
-            merk: 'Dell',
-            tipeModel: 'XPS 15 9530',
-            nomorSeri: 'DXP9530-88192',
-            jenisKepemilikan: 'milik_sendiri',
-            kondisi: 'sangat_baik',
-            statusOperasional: 'aktif',
-            nilaiPerolehan: 32000000,
-            nilaiBukuSaatIni: 32000000,
-            akumulasiPenyusutan: 6400000,
-            tanggalPerolehan: '2024',
-            statusInventaris: 'lengkap',
-            namaKategori: 'ELEKTRONIK',
-            namaKantor: 'Kantor Pusat Jakarta',
-            namaDivisi: 'Lantai 3 - Ruang IT',
-            namaPenanggungJawab: 'Budi Santoso',
-          ),
-          AsetModel(
-            id: 2,
-            nomorIndex: 'AST-2023-KND-02',
-            namaAset: 'Honda HR-V Special Edition',
-            merk: 'Honda',
-            tipeModel: 'HR-V SE',
-            nomorSeri: 'HRV2023-1102',
-            jenisKepemilikan: 'milik_sendiri',
-            kondisi: 'rusak_ringan',
-            statusOperasional: 'aktif',
-            nilaiPerolehan: 385000000,
-            nilaiBukuSaatIni: 385000000,
-            akumulasiPenyusutan: 77000000,
-            tanggalPerolehan: '2023',
-            statusInventaris: 'lengkap',
-            namaKategori: 'KENDARAAN',
-            namaKantor: 'Kantor Pusat Jakarta',
-            namaDivisi: 'Operasional',
-            namaPenanggungJawab: 'Divisi Operasional',
-          ),
-        ];
-        _error = null;
-        _filterAset();
+        _error = e.toString();
         _isLoading = false;
       });
     }
@@ -139,13 +98,30 @@ class _AsetListScreenState extends State<AsetListScreen> with SingleTickerProvid
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final pengguna = context.watch<AuthProvider>().pengguna;
+    final bolehTambah = (pengguna?.isAdmin ?? false) || (pengguna?.isManajer ?? false);
 
     return Scaffold(
+      floatingActionButton: bolehTambah
+          ? FloatingActionButton.extended(
+              onPressed: () async {
+                final tersimpan = await Navigator.push<bool>(
+                  context,
+                  MaterialPageRoute(builder: (_) => const AsetFormScreen()),
+                );
+                if (tersimpan == true) _loadAset();
+              },
+              backgroundColor: AppColors.orangePrimary,
+              icon: const Icon(Icons.add_a_photo_outlined, color: Colors.white),
+              label: const Text('Tambah Aset', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            )
+          : null,
       appBar: AppBar(
         title: const Text('Daftar Aset Terdaftar'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.search),
+            icon: const Icon(Icons.refresh),
+            tooltip: 'Muat ulang',
             onPressed: _loadAset,
           ),
         ],
@@ -251,13 +227,16 @@ class _AsetListScreenState extends State<AsetListScreen> with SingleTickerProvid
                           )
                         : RefreshIndicator(
                             onRefresh: _loadAset,
-                            child: ListView.builder(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            child: GridView.builder(
+                              padding: const EdgeInsets.fromLTRB(12, 6, 12, 88),
+                              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 2,
+                                mainAxisSpacing: 12,
+                                crossAxisSpacing: 12,
+                                childAspectRatio: 0.66,
+                              ),
                               itemCount: _filteredAset.length,
-                              itemBuilder: (context, index) {
-                                final aset = _filteredAset[index];
-                                return _buildAsetCard(aset, isDark);
-                              },
+                              itemBuilder: (context, index) => _buildAsetCard(_filteredAset[index], isDark),
                             ),
                           ),
           ),
@@ -283,58 +262,92 @@ class _AsetListScreenState extends State<AsetListScreen> with SingleTickerProvid
     );
   }
 
+  /// Kartu bergaya marketplace: foto di atas, info ringkas di bawah.
   Widget _buildAsetCard(AsetModel aset, bool isDark) {
     final isLeased = aset.jenisKepemilikan == 'sewa_vendor';
 
-    return GlassCard(
-      margin: const EdgeInsets.only(bottom: 12),
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => AsetDetailScreen(aset: aset),
-          ),
-        ).then((_) => _loadAset());
-      },
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              CustomBadge(
-                text: (aset.namaKategori ?? (isLeased ? 'SEWA VENDOR' : 'ELEKTRONIK')).toUpperCase(),
-                backgroundColor: AppColors.statusInfo.withValues(alpha: 0.15),
-                textColor: AppColors.navyPrimary,
+    return Material(
+      color: isDark ? AppColors.cardDark : Colors.white,
+      borderRadius: BorderRadius.circular(14),
+      clipBehavior: Clip.antiAlias,
+      elevation: 1.5,
+      shadowColor: Colors.black26,
+      child: InkWell(
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => AsetDetailScreen(aset: aset)),
+          ).then((_) => _loadAset());
+        },
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Hero(
+                    tag: 'aset-foto-${aset.id}',
+                    child: AsetFoto(
+                      fotoPath: aset.fotoAset,
+                      kategori: aset.namaKategori,
+                      borderRadius: BorderRadius.zero,
+                      iconSize: 44,
+                    ),
+                  ),
+                  Positioned(top: 8, right: 8, child: CustomBadge(text: aset.kondisi, type: BadgeType.kondisi)),
+                  if (isLeased)
+                    Positioned(
+                      top: 8,
+                      left: 8,
+                      child: CustomBadge(
+                        text: 'SEWA',
+                        backgroundColor: AppColors.navyPrimary,
+                        textColor: Colors.white,
+                      ),
+                    ),
+                ],
               ),
-              CustomBadge(text: aset.kondisi, type: BadgeType.kondisi),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            aset.namaAset,
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Kode: ${aset.nomorIndex}',
-            style: TextStyle(
-              fontSize: 12,
-              color: isDark ? Colors.white70 : Colors.blueGrey.shade600,
             ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            isLeased
-                ? (aset.namaVendor ?? 'Sewa Vendor')
-                : _currencyFormatter.format(aset.nilaiPerolehan > 0 ? aset.nilaiPerolehan : aset.nilaiBukuSaatIni),
-            style: const TextStyle(
-              fontSize: 13.5,
-              fontWeight: FontWeight.bold,
-              color: AppColors.orangePrimary,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    (aset.namaKategori ?? (isLeased ? 'Sewa Vendor' : 'Aset')).toUpperCase(),
+                    style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: AppColors.navyPrimary, letterSpacing: 0.4),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    aset.namaAset,
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, height: 1.2),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    isLeased
+                        ? (aset.namaVendor ?? 'Sewa Vendor')
+                        : _currencyFormatter.format(aset.nilaiPerolehan > 0 ? aset.nilaiPerolehan : aset.nilaiBukuSaatIni),
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.orangePrimary),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    aset.nomorIndex,
+                    style: TextStyle(fontSize: 10, color: isDark ? Colors.white60 : Colors.blueGrey.shade500),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -40,8 +40,12 @@ class _PenugasanDetailScreenState extends State<PenugasanDetailScreen> {
           _task = PenugasanModel.fromJson(res['data']);
         });
       }
-    } catch (_) {
-      // Keep existing data
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal memuat data terbaru: $e'), backgroundColor: AppColors.statusDanger),
+        );
+      }
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -68,98 +72,6 @@ class _PenugasanDetailScreenState extends State<PenugasanDetailScreen> {
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
-  }
-
-  void _showSubmitCompletionDialog() {
-    final TextEditingController catatanController = TextEditingController();
-    String selectedKondisiSesudah = 'baik';
-
-    showDialog(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: const Text('Kirim Hasil Pekerjaan', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Catatan Pelaksanaan:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 6),
-                TextField(
-                  controller: catatanController,
-                  maxLines: 3,
-                  decoration: const InputDecoration(
-                    hintText: 'Uraikan hasil pengerjaan fisik atau perbaikan yang dilakukan...',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                const Text('Kondisi Aset Pasca Pekerjaan:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                DropdownButton<String>(
-                  value: selectedKondisiSesudah,
-                  isExpanded: true,
-                  items: const [
-                    DropdownMenuItem(value: 'sangat_baik', child: Text('Sangat Baik')),
-                    DropdownMenuItem(value: 'baik', child: Text('Baik')),
-                    DropdownMenuItem(value: 'rusak_ringan', child: Text('Rusak Ringan')),
-                    DropdownMenuItem(value: 'rusak_berat', child: Text('Rusak Berat')),
-                  ],
-                  onChanged: (val) {
-                    if (val != null) setDialogState(() => selectedKondisiSesudah = val);
-                  },
-                ),
-                const SizedBox(height: 10),
-                const Row(
-                  children: [
-                    Icon(Icons.photo_camera_outlined, size: 18, color: AppColors.orangePrimary),
-                    SizedBox(width: 6),
-                    Text('Bukti Foto Kegiatan Terlampir', style: TextStyle(fontSize: 11, fontStyle: FontStyle.italic)),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Batal'),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: AppColors.statusSuccess),
-              onPressed: () async {
-                Navigator.pop(ctx);
-                setState(() => _isLoading = true);
-                try {
-                  await _apiService.post(
-                    ApiEndpoints.penugasanKirimValidasi(_task.id),
-                    {
-                      'catatan_pelaksanaan': catatanController.text,
-                      'kondisi_sesudah': selectedKondisiSesudah,
-                    },
-                  );
-                  if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Pekerjaan dikirim untuk validasi atasan')),
-                    );
-                  }
-                  _loadDetail();
-                } catch (e) {
-                  if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Gagal: $e'), backgroundColor: AppColors.statusDanger),
-                    );
-                  }
-                } finally {
-                  if (mounted) setState(() => _isLoading = false);
-                }
-              },
-              child: const Text('Kirim ke Manajer', style: TextStyle(color: Colors.white)),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 
   void _showValidationDialog(bool disetujui) {
@@ -250,7 +162,7 @@ class _PenugasanDetailScreenState extends State<PenugasanDetailScreen> {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     final pengguna = auth.pengguna;
-    final isStaf = pengguna?.isStaf ?? true;
+    final isStaf = pengguna?.isStaf ?? false;
     final isManajerOrAdmin = (pengguna?.isManajer ?? false) || (pengguna?.isAdmin ?? false);
 
     return Scaffold(
@@ -358,47 +270,7 @@ class _PenugasanDetailScreenState extends State<PenugasanDetailScreen> {
 
                   const SizedBox(height: 16),
 
-                  // Foto Bukti Sebelum & Sesudah (Matching Frame 07)
-                  GlassCard(
-                    padding: const EdgeInsets.all(14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'Foto Bukti Sebelum & Sesudah',
-                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                            ),
-                            Text(
-                              '3 Foto',
-                              style: TextStyle(fontSize: 11, color: Colors.grey),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        Row(
-                          children: List.generate(
-                            3,
-                            (index) => Expanded(
-                              child: Container(
-                                height: 70,
-                                margin: EdgeInsets.only(right: index < 2 ? 8 : 0),
-                                decoration: BoxDecoration(
-                                  color: Colors.blueGrey.withValues(alpha: 0.1),
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: const Center(
-                                  child: Icon(Icons.image_outlined, color: Colors.blueGrey),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  _buildFotoBukti(),
 
                   const SizedBox(height: 16),
 
@@ -424,8 +296,20 @@ class _PenugasanDetailScreenState extends State<PenugasanDetailScreen> {
                                   ],
                                 ),
                               ),
-                              if (item.kondisiSebelum != null)
-                                Text('Kondisi: ${item.kondisiSebelum}', style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  if (item.kondisiSebelum != null)
+                                    Text(
+                                      'Awal: ${item.kondisiSebelum!.replaceAll('_', ' ')}',
+                                      style: const TextStyle(fontSize: 11, color: Colors.grey),
+                                    ),
+                                  if (item.kondisiSesudah != null && item.statusPengerjaan == 'selesai') ...[
+                                    const SizedBox(height: 4),
+                                    CustomBadge.kondisi(item.kondisiSesudah!),
+                                  ],
+                                ],
+                              ),
                             ],
                           ),
                         )),
@@ -435,48 +319,29 @@ class _PenugasanDetailScreenState extends State<PenugasanDetailScreen> {
                   // ACTION BUTTONS FOR STAF
                   if (isStaf) ...[
                     if (_task.statusPenugasan == 'diberikan' || _task.statusPenugasan == 'revisi')
-                      ElevatedButton.icon(
-                        onPressed: _submitKerjakan,
-                        icon: const Icon(Icons.play_arrow_rounded, color: Colors.white),
-                        label: const Text('Mulai Kerjakan Tugas Ini', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.orangePrimary,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        ),
+                      _tombolAksi(
+                        label: _task.statusPenugasan == 'revisi' ? 'Kerjakan Ulang (Revisi)' : 'Mulai Kerjakan Tugas Ini',
+                        icon: Icons.play_arrow_rounded,
+                        onPressed: _isLoading ? null : _submitKerjakan,
                       ),
-                    if (_task.statusPenugasan == 'sedang_dikerjakan') ...[
-                      ElevatedButton.icon(
-                        onPressed: () {
-                          Navigator.push(
+                    if (_task.statusPenugasan == 'sedang_dikerjakan')
+                      _tombolAksi(
+                        label: 'Isi Checklist & Kirim Laporan',
+                        icon: Icons.playlist_add_check_rounded,
+                        onPressed: () async {
+                          final terkirim = await Navigator.push<bool>(
                             context,
-                            MaterialPageRoute(
-                              builder: (context) => PenugasanPelaksanaanScreen(task: _task),
-                            ),
-                          ).then((val) {
-                            if (val == true) _loadDetail();
-                          });
+                            MaterialPageRoute(builder: (_) => PenugasanPelaksanaanScreen(task: _task)),
+                          );
+                          if (terkirim == true) _loadDetail();
                         },
-                        icon: const Icon(Icons.playlist_add_check_rounded, color: Colors.white),
-                        label: const Text('Buka Checklist Pelaksanaan Tugas', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.orangePrimary,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        ),
                       ),
-                      const SizedBox(height: 10),
-                      ElevatedButton.icon(
-                        onPressed: _showSubmitCompletionDialog,
-                        icon: const Icon(Icons.check_circle_outline, color: Colors.white),
-                        label: const Text('Kirim Hasil & Bukti Pekerjaan', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.statusSuccess,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        ),
+                    if (_task.statusPenugasan == 'menunggu_validasi')
+                      const Text(
+                        'Laporan sudah dikirim dan sedang menunggu validasi Manajer.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 12, color: Colors.grey),
                       ),
-                    ],
                   ],
 
                   // ACTION BUTTONS FOR MANAJER (VALIDATION)
@@ -514,6 +379,95 @@ class _PenugasanDetailScreenState extends State<PenugasanDetailScreen> {
                 ],
               ),
             ),
+    );
+  }
+
+  Widget _tombolAksi({required String label, required IconData icon, required VoidCallback? onPressed}) {
+    return ElevatedButton.icon(
+      onPressed: onPressed,
+      icon: Icon(icon, color: Colors.white),
+      label: Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: AppColors.orangePrimary,
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    );
+  }
+
+  Widget _buildFotoBukti() {
+    final foto = _task.fotoBukti;
+    return GlassCard(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text('Foto Bukti Pekerjaan', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+              Text('${foto.length} Foto', style: const TextStyle(fontSize: 11, color: Colors.grey)),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (foto.isEmpty)
+            const Text(
+              'Belum ada foto bukti dari staf pelaksana.',
+              style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: Colors.grey),
+            )
+          else
+            SizedBox(
+              height: 80,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: foto.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 8),
+                itemBuilder: (_, i) {
+                  final url = ApiEndpoints.storageUrl(foto[i]);
+                  return GestureDetector(
+                    onTap: () => _lihatFoto(url),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: Image.network(
+                        url,
+                        width: 80,
+                        height: 80,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => Container(
+                          width: 80,
+                          color: Colors.blueGrey.withValues(alpha: 0.1),
+                          child: const Icon(Icons.broken_image_outlined, color: Colors.blueGrey),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  void _lihatFoto(String url) {
+    showDialog(
+      context: context,
+      builder: (ctx) => Dialog(
+        insetPadding: const EdgeInsets.all(12),
+        child: Stack(
+          children: [
+            InteractiveViewer(child: Image.network(url, fit: BoxFit.contain)),
+            Positioned(
+              right: 4,
+              top: 4,
+              child: IconButton.filled(
+                icon: const Icon(Icons.close),
+                onPressed: () => Navigator.pop(ctx),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
