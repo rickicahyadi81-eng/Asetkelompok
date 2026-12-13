@@ -45,6 +45,9 @@ Route::prefix('v1')->group(function () {
         Route::post('/slot/{nomor}/jawaban', [MirrorController::class, 'layarJawab'])->whereNumber('nomor');
         Route::post('/slot/{nomor}/kosongkan', [MirrorController::class, 'layarKosongkan'])->whereNumber('nomor');
     });
+    // Gambar layar diambil TV hingga 6 slot x 1/detik, jadi batasnya terpisah dan lebih longgar.
+    Route::get('mirror/layar/{sesi}/slot/{nomor}/gambar', [MirrorController::class, 'layarGambar'])
+        ->whereNumber('nomor')->middleware('throttle:900,1');
 
     // === ROUTE TERPROTEKSI TOKEN SANCTUM ===
     Route::middleware('auth:sanctum')->group(function () {
@@ -62,6 +65,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/mirror/gabung', [MirrorController::class, 'gabung'])->middleware('throttle:30,1');
         Route::get('/mirror/jawaban', [MirrorController::class, 'jawaban']);
         Route::post('/mirror/berhenti', [MirrorController::class, 'berhenti']);
+        Route::post('/mirror/gambar', [MirrorController::class, 'gambar'])->middleware('throttle:150,1');
 
         // Dashboard Adaptif Berdasarkan Peran
         Route::get('/dashboard', [DashboardController::class, 'index']);

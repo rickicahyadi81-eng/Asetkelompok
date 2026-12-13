@@ -18,6 +18,7 @@ import '../admin/admin_hub_screen.dart';
 import '../penugasan/penugasan_form_screen.dart';
 import '../profil/profil_screen.dart';
 import '../scan/scan_screen.dart';
+import '../mirror/tombol_mirror.dart';
 
 class DashboardScreen extends StatefulWidget {
   final Function(int)? onNavigateTab;
@@ -108,6 +109,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ],
         ),
         actions: [
+          const TombolMirror(),
           Stack(
             alignment: Alignment.center,
             children: [

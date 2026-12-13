@@ -4,18 +4,22 @@ namespace App\Services;
 
 use App\Models\Pengguna;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 
 /**
- * Status sesi "Mirror ke TV": satu layar TV menampilkan hingga 6 layar HP lewat WebRTC.
+ * Status sesi "Mirror ke TV": satu layar TV menampilkan hingga 6 layar HP.
  *
- * Server hanya menjadi perantara pertukaran SDP (signaling). Video tidak pernah melewati server
- * ini: HP dan layar TV tersambung langsung atau lewat TURN Cloudflare. Data sesi disimpan di cache
- * dan hilang sendiri setelah beberapa jam.
+ * Dua mode siaran per slot:
+ * - "gambar" (utama): HP mengirim gambar layar JPEG tiap 1-3 detik lewat HTTPS biasa, jadi jalan
+ *   dengan paket data tanpa TURN. Server hanya menyimpan SATU gambar terakhir per slot (ditimpa),
+ *   dan menghapusnya saat slot dikosongkan atau sesi berakhir.
+ * - "video": WebRTC; server hanya menukar SDP. Dipakai HP bila TURN Cloudflare aktif.
  *
  * Alur satu slot:
- *   kosong (QR berisi token) --HP gabung + offer--> menyambung --layar kirim answer--> tersambung
- *   menyambung/tersambung --HP berhenti / layar reset--> kosong (token baru, QR baru)
+ *   kosong (QR berisi token) --HP gabung (gambar)--> tersambung
+ *   kosong --HP gabung + offer (video)--> menyambung --layar kirim answer--> tersambung
+ *   menyambung/tersambung --HP berhenti / layar reset--> kosong (token baru, QR baru, gambar dihapus)
  */
 class MirrorService
 {
@@ -24,6 +28,8 @@ class MirrorService
 
     public function buat(): array
     {
+        $this->bersihkanSesiLama();
+
         $sesi = [
             'id' => Str::random(24),
             'kunci_layar' => Str::random(40),
@@ -63,7 +69,9 @@ class MirrorService
                 'versi' => $s['versi'],
                 'token' => $s['status'] === 'kosong' ? $s['token'] : null,
                 'pengguna' => $s['pengguna'],
+                'mode' => $s['mode'] ?? null,
                 'offer' => $s['status'] === 'menyambung' && $s['answer'] === null ? $s['offer'] : null,
+                'gambar' => ($s['mode'] ?? null) === 'gambar' ? $this->infoGambar($sesi['id'], (int) $n) : null,
                 'sejak' => $s['sejak'],
             ];
         }
@@ -72,11 +80,12 @@ class MirrorService
     }
 
     /**
-     * HP memindai QR lalu mengirim offer. Mengembalikan [hasil, pesan galat].
+     * HP memindai QR. Dengan offer = mode video (menunggu answer layar), tanpa offer = mode gambar
+     * (langsung tersambung). Mengembalikan [hasil, pesan galat].
      *
      * @return array{0: ?array, 1: ?string}
      */
-    public function gabung(string $id, int $nomor, string $token, string $offer, Pengguna $pengguna): array
+    public function gabung(string $id, int $nomor, string $token, ?string $offer, Pengguna $pengguna): array
     {
         return $this->ubah($id, function (array &$sesi) use ($nomor, $token, $offer, $pengguna) {
             $s = &$sesi['slot'][$nomor];
@@ -85,12 +94,15 @@ class MirrorService
             }
 
             $pengguna->loadMissing('peran');
+            $video = $offer !== null && $offer !== '';
+            $this->hapusGambar($sesi['id'], $nomor);
             $s = [
-                'status' => 'menyambung',
+                'status' => $video ? 'menyambung' : 'tersambung',
+                'mode' => $video ? 'video' : 'gambar',
                 'versi' => $s['versi'] + 1,
                 'token' => null,
                 'kode_siaran' => Str::random(32),
-                'offer' => self::sdp($offer),
+                'offer' => $video ? self::sdp($offer) : null,
                 'answer' => null,
                 'pengguna' => [
                     'id' => $pengguna->id,
@@ -102,7 +114,7 @@ class MirrorService
                 'sejak' => now()->toIso8601String(),
             ];
 
-            return [['kode_siaran' => $s['kode_siaran'], 'versi' => $s['versi']], null];
+            return [['kode_siaran' => $s['kode_siaran'], 'versi' => $s['versi'], 'mode' => $s['mode']], null];
         });
     }
 
@@ -142,9 +154,87 @@ class MirrorService
                 return [null, 'Siaran tidak ditemukan.'];
             }
             $s = $this->slotKosong($s['versi'] + 1);
+            $this->hapusGambar($sesi['id'], $nomor);
 
             return [['versi' => $s['versi']], null];
         });
+    }
+
+    // ===================== Mode gambar =====================
+
+    /**
+     * Simpan gambar layar terbaru dari HP (menimpa yang lama). Tanpa gambar = detak "layar tidak berubah",
+     * agar layar TV tahu HP masih tersambung. Tidak memakai kunci sesi supaya 6 HP tidak saling antre.
+     *
+     * @return array{0: ?array, 1: ?string}
+     */
+    public function simpanGambar(string $id, int $nomor, string $kodeSiaran, ?string $jpeg, int $tingkat, ?int $ms): array
+    {
+        $sesi = $this->ambil($id);
+        $s = $sesi['slot'][$nomor] ?? null;
+        if (!$s || ($s['mode'] ?? null) !== 'gambar' || !hash_equals((string) $s['kode_siaran'], $kodeSiaran)) {
+            return [null, 'Siaran sudah dihentikan dari layar TV.'];
+        }
+
+        $info = $this->infoGambar($id, $nomor) ?? ['urut' => 0];
+        if ($jpeg !== null) {
+            $tujuan = $this->pathGambar($id, $nomor);
+            File::ensureDirectoryExists(dirname($tujuan));
+            // Tulis ke file sementara lalu rename: layar TV tidak pernah membaca gambar setengah jadi.
+            $sementara = $tujuan.'.'.Str::random(6).'.tmp';
+            File::put($sementara, $jpeg);
+            File::move($sementara, $tujuan);
+            $info['urut']++;
+        }
+        $info['detak'] = microtime(true);
+        $info['tingkat'] = $tingkat;
+        $info['ms'] = $ms;
+        Cache::put($this->kunciGambar($id, $nomor), $info, self::UMUR_DETIK);
+
+        return [['urut' => $info['urut']], null];
+    }
+
+    /** Info gambar terakhir untuk layar TV: urutan (ganti = ada gambar baru), umur detak, tingkat kualitas. */
+    public function infoGambar(string $id, int $nomor): ?array
+    {
+        $info = Cache::get($this->kunciGambar($id, $nomor));
+        if (!$info) {
+            return null;
+        }
+        $info['umur'] = round(microtime(true) - ($info['detak'] ?? 0), 1);
+        unset($info['detak']);
+
+        return $info;
+    }
+
+    public function pathGambar(string $id, int $nomor): string
+    {
+        return storage_path('app/mirror/'.$id.'/'.$nomor.'.jpg');
+    }
+
+    private function hapusGambar(string $id, int $nomor): void
+    {
+        File::delete($this->pathGambar($id, $nomor));
+        Cache::forget($this->kunciGambar($id, $nomor));
+    }
+
+    /** Hapus folder gambar milik sesi yang sudah kedaluwarsa (lebih dari 12 jam). */
+    private function bersihkanSesiLama(): void
+    {
+        $akar = storage_path('app/mirror');
+        if (!File::isDirectory($akar)) {
+            return;
+        }
+        foreach (File::directories($akar) as $folder) {
+            if (File::lastModified($folder) < time() - self::UMUR_DETIK) {
+                File::deleteDirectory($folder);
+            }
+        }
+    }
+
+    private function kunciGambar(string $id, int $nomor): string
+    {
+        return 'mirror.gambar.'.$id.'.'.$nomor;
     }
 
     /** @return array{0: ?array, 1: ?string} */
@@ -182,6 +272,7 @@ class MirrorService
     {
         return [
             'status' => 'kosong',
+            'mode' => null,
             'versi' => $versi,
             'token' => Str::random(16),
             'kode_siaran' => null,

@@ -2,6 +2,13 @@
 
 Perubahan penting per pertemuan, terbaru di atas. Rincian tiap pertemuan ada di [`docs/`](docs/README.md).
 
+## [Mirror ke TV · mode gambar] (APK v1.2.0 build 3)
+### Ditambahkan
+- **Mode gambar** (utama): HP mengirim gambar layar JPEG tiap 1-3 detik lewat HTTPS, jalan dengan paket data tanpa TURN. 4 tingkat kualitas (Jernih/Normal/Hemat/Darurat) yang turun-naik otomatis menurut lama respons server; layar diam tidak dikirim ulang.
+- Server menyimpan satu gambar terakhir per slot (`storage/app/mirror/`), dihapus saat slot diputus; layar TV menampilkan tanda kualitas per slot dan "Sinyal terputus" bila HP diam > 10 detik.
+- Tombol **📺 Mirror / LIVE** di pojok kanan atas beranda aplikasi, dan tombol **Mirror ke TV** di War Room samping Kelola Aset.
+- Endpoint baru: `POST /api/v1/mirror/gambar` (login), `GET /api/v1/mirror/layar/{sesi}/slot/{n}/gambar` (kunci layar).
+
 ## [Mirror ke TV] (branch `feat/mirror-tv`, APK v1.1.0 build 2)
 ### Ditambahkan
 - Halaman **`/mirror`**: satu layar TV menampilkan hingga 6 layar HP secara langsung (WebRTC), tiap slot punya QR sendiri, label nama + peran, status tersambung, tombol putus.

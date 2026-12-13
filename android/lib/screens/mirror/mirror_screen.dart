@@ -119,8 +119,8 @@ class _MirrorScreenState extends State<MirrorScreen> {
             'Notifikasi pribadi (WhatsApp, dll.) ikut tampil di TV bila tidak dimatikan.'),
         _tips(Icons.screen_share_outlined, 'Izinkan rekam layar',
             'Android akan meminta izin. Pilih "Seluruh layar" lalu "Mulai".'),
-        _tips(Icons.signal_cellular_alt, 'Sinyal internet stabil',
-            'Paket data 4G cukup. Siaran sekitar 0,5 GB per jam.'),
+        _tips(Icons.signal_cellular_alt, 'Paket data cukup',
+            'Gambar layar dikirim tiap 1-3 detik (±100-150 MB per jam). Kualitas turun otomatis bila sinyal lambat.'),
       ],
     );
   }
@@ -156,6 +156,10 @@ class _MirrorScreenState extends State<MirrorScreen> {
               label: Text('Slot ${_siaran.nomorSlot} · ${_siaran.hostLayar ?? ''}'),
             ),
           ),
+        if (tersambung && _siaran.mode == 'gambar') ...[
+          const SizedBox(height: 14),
+          _infoKualitas(),
+        ],
         const SizedBox(height: 28),
         if (tersambung)
           FilledButton.icon(
@@ -198,6 +202,42 @@ class _MirrorScreenState extends State<MirrorScreen> {
             icon: const Icon(Icons.qr_code_scanner),
             label: const Text('Pindai QR lagi'),
             style: FilledButton.styleFrom(backgroundColor: AppColors.orangePrimary, minimumSize: const Size.fromHeight(50)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Tingkat kualitas mode gambar yang sedang dipakai, beserta lama respons server terakhir.
+  Widget _infoKualitas() {
+    final t = _siaran.tingkat;
+    final tk = MirrorSiaran.tingkatan[t]!;
+    final warna = t <= 2 ? const Color(0xFF16A34A) : (t == 3 ? const Color(0xFFD97706) : Colors.red);
+    final ms = _siaran.responMs;
+    final respon = ms == null ? 'mengukur…' : '${(ms / 1000).toStringAsFixed(1).replaceAll('.', ',')} detik';
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: warna.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: warna.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.network_check_rounded, color: warna),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Kualitas: ${tk.nama} · respon $respon',
+                    style: TextStyle(fontWeight: FontWeight.w700, color: warna)),
+                const SizedBox(height: 2),
+                Text('${tk.lebar} px · tiap ${(tk.jeda.inMilliseconds / 1000).toStringAsFixed(1).replaceAll('.', ',')} detik · '
+                    '${_siaran.gambarTerkirim} gambar terkirim. Otomatis turun bila sinyal lambat.',
+                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600, height: 1.4)),
+              ],
+            ),
           ),
         ],
       ),

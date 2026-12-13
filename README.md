@@ -217,20 +217,30 @@ MONITORING_INTERVAL_DETIK=30
 
 ## 📺 Mirror ke TV (presentasi 6 HP sekaligus)
 
-Halaman **`/mirror`** menampilkan hingga **6 layar HP** anggota kelompok secara langsung di satu layar (TV/proyektor), misalnya Admin, Kepala Kantor, Manajer, dan Staf, sehingga setiap aksi langsung terlihat sesuai peran.
+Halaman **`/mirror`** (tombol **Mirror ke TV** di War Room, samping Kelola Aset) menampilkan hingga **6 layar HP** anggota kelompok sekaligus, misalnya Admin, Kepala Kantor, Manajer, dan Staf, sehingga setiap aksi terlihat sesuai peran.
 
-1. Laptop yang tersambung ke TV membuka `https://domain-anda/mirror` → muncul 6 slot berisi QR.
-2. Di HP: login aplikasi → **Profil → Mirror ke TV** (atau menu Scan) → pindai QR salah satu slot → izinkan rekam layar.
-3. Layar HP muncul di slot tersebut, lengkap dengan nama dan peran. Tombol ✕ di slot (arahkan mouse) memutus HP itu.
+1. Laptop yang tersambung ke TV membuka `https://domain-anda/mirror`: muncul 6 slot berisi QR.
+2. Di HP: login, ketuk ikon **📺 Mirror** di pojok kanan atas beranda (atau Profil → Mirror ke TV), pindai QR salah satu slot, izinkan rekam layar.
+3. Layar HP muncul di slot itu beserta nama dan peran. Selama siaran, ikon berubah menjadi **LIVE** merah. Tombol ✕ di slot (arahkan mouse) memutus HP itu.
 
-Teknis: video dikirim lewat **WebRTC** langsung dari HP ke browser TV (tidak direkam, tidak lewat server Laravel). Laravel hanya menukar SDP (`/api/v1/mirror/...`).
-HP yang memakai **paket data** berada di balik CGNAT operator, jadi perlu **TURN Cloudflare** (kuota gratis 1.000 GB/bulan). Isi di `.env`:
+**Mode gambar (utama, cukup paket data masing-masing).** HP mengirim gambar layar JPEG tiap 1-3 detik lewat HTTPS biasa, jadi lolos Cloudflare Tunnel, CGNAT operator, dan WiFi kampus. Ukuran gambar diseragamkan dan **kualitas turun otomatis bila server lambat merespons**:
+
+| Tingkat | Lebar | JPEG | ± Ukuran | Jeda |
+|---|---|---|---|---|
+| Jernih | 720 px | 70 | 80 KB | 1 dtk |
+| Normal (awal) | 540 px | 60 | 50 KB | 1,5 dtk |
+| Hemat | 420 px | 50 | 30 KB | 2 dtk |
+| Darurat | 320 px | 40 | 15 KB | 3 dtk |
+
+Turun satu tingkat bila respons > 1,5 detik dua kali (atau sekali gagal), naik bila < 0,5 detik lima kali berturut-turut. Layar yang tidak berubah tidak dikirim ulang (hanya detak tiap 4 detik). Server hanya menyimpan **satu gambar terakhir per slot** di `storage/app/mirror/` (ditimpa terus), dihapus saat slot diputus; folder sesi lebih dari 12 jam dibersihkan otomatis.
+
+**Mode video (opsional).** Bila `.env` server berisi TURN Cloudflare, HP memakai video WebRTC yang lebih mulus:
 
 ```env
 CLOUDFLARE_TURN_KEY_ID=...      # Cloudflare dashboard > Realtime > TURN Server > buat TURN key
 CLOUDFLARE_TURN_API_TOKEN=...
 ```
-Tanpa dua nilai itu hanya STUN yang dipakai (HP dan laptop sebaiknya satu WiFi/hotspot). Akses halaman `/mirror` mengikuti `MONITORING_KUNCI` seperti War Room.
+Akses halaman `/mirror` mengikuti `MONITORING_KUNCI` seperti War Room.
 
 ## 📦 Build & Bagikan APK
 

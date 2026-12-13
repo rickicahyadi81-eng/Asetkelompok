@@ -24,7 +24,7 @@
     <p>QR di layar TV dipindai dari dalam aplikasi, bukan dari kamera biasa.</p>
     <ol>
       <li>Buka aplikasi <b>SI-ASET</b> dan login.</li>
-      <li>Masuk ke menu <b>Profil → Mirror ke TV</b>.</li>
+      <li>Ketuk ikon <b>📺 Mirror</b> di pojok kanan atas beranda (atau <b>Profil → Mirror ke TV</b>).</li>
       <li>Pindai QR yang tampil di layar TV.</li>
     </ol>
     @if ($apk)

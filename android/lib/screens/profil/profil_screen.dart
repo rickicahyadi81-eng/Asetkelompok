@@ -469,7 +469,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
             Center(
               child: Column(
                 children: [
-                  Text('SI-ASET Mobile v1.1.0', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.grey.shade600)),
+                  Text('SI-ASET Mobile v1.2.0', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.grey.shade600)),
                   Text('Laravel 12 Backend • MySQL + Firebase Hybrid', style: TextStyle(fontSize: 10, color: Colors.grey.shade500)),
                 ],
               ),

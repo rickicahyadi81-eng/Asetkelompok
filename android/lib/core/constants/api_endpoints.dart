@@ -74,6 +74,7 @@ class ApiEndpoints {
   static String get mirrorGabung => '$baseUrl/mirror/gabung';
   static String get mirrorJawaban => '$baseUrl/mirror/jawaban';
   static String get mirrorBerhenti => '$baseUrl/mirror/berhenti';
+  static String get mirrorGambar => '$baseUrl/mirror/gambar';
 
   // Notifikasi
   static String get notifikasi => '$baseUrl/notifikasi';

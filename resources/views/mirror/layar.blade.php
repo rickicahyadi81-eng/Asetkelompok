@@ -51,7 +51,15 @@
   }
   .slot.tersambung .hp { border-color: #26406b; box-shadow: 0 18px 40px rgba(0,0,0,.5), 0 0 0 2px rgba(34,211,138,.35); }
   .hp video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; display: none; }
-  .slot.tersambung .hp video { display: block; }
+  .slot.tersambung:not(.mode-gambar) .hp video { display: block; }
+  .hp img.layar { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; display: none; }
+  .slot.tersambung.mode-gambar .hp img.layar { display: block; }
+  .terputus { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 10px; text-align: center; font-size: 15px; font-weight: 800;
+              color: #fff; background: linear-gradient(transparent, rgba(220,38,38,.92)); display: none; z-index: 1; }
+  .slot.tersambung.lemah .terputus { display: block; }
+  .slot.tersambung.lemah img.layar { filter: grayscale(.7) brightness(.7); }
+  .label .sinyal { margin-top: 6px; font-size: 13px; font-weight: 700; color: var(--samar); min-height: 18px; }
+  .sinyal.t1, .sinyal.t2 { color: var(--hijau); } .sinyal.t3 { color: var(--kuning); } .sinyal.t4 { color: var(--merah); }
   .isi { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
          gap: 18px; padding: 22px 18px; text-align: center; }
   .slot.tersambung .isi { display: none; }
@@ -89,11 +97,11 @@
     <div class="logo">SA</div>
     <div class="judul">
       <h1>SI-ASET <span>Mirror ke TV</span></h1>
-      <p>Layar HP setiap peran tampil langsung di sini. Pindai QR dari aplikasi: <b>Profil → Mirror ke TV</b></p>
+      <p>Layar HP setiap peran tampil langsung di sini. Di aplikasi ketuk ikon <b>📺 Mirror</b> di pojok kanan atas, lalu pindai QR slot</p>
     </div>
     <div class="kanan">
-      <div class="chip {{ $turnAktif ? 'hijau' : 'kuning' }}" title="{{ $turnAktif ? 'HP dengan paket data bisa tersambung lewat TURN Cloudflare' : 'TURN belum diatur: HP dan layar ini sebaiknya satu jaringan WiFi/hotspot' }}">
-        <i></i>{{ $turnAktif ? 'Siap paket data (TURN)' : 'Mode satu jaringan' }}
+      <div class="chip hijau" title="{{ $turnAktif ? 'HP mengirim video langsung lewat TURN Cloudflare' : 'HP mengirim gambar layar tiap 1-3 detik lewat internet biasa: bisa memakai paket data masing-masing' }}">
+        <i></i>{{ $turnAktif ? 'Siap paket data · video' : 'Siap paket data · gambar' }}
       </div>
       <div class="chip" id="ringkas"><i></i>0 / {{ $jumlahSlot }} tersambung</div>
       <button class="chip" id="tombolPenuh" type="button">⛶ Layar penuh</button>
@@ -106,6 +114,8 @@
     <div class="slot kosong" data-nomor="{{ $n }}">
       <div class="hp">
         <video autoplay muted playsinline></video>
+        <img class="layar" alt="">
+        <div class="terputus">Sinyal HP terputus…</div>
         <button class="tutup" type="button" title="Putuskan HP ini">✕</button>
         <div class="isi">
           <div class="nomor">SLOT {{ $n }}</div>
@@ -116,6 +126,7 @@
       <div class="label">
         <div class="nama">Belum ada HP</div>
         <div class="peran"><i></i><span>Menunggu</span></div>
+        <div class="sinyal"></div>
       </div>
     </div>
     @endfor
@@ -123,7 +134,7 @@
 
   <footer>
     <span>Sesi <b>{{ substr($sesi, 0, 6) }}</b> · muat ulang halaman untuk membuat QR baru</span>
-    <span>Siaran tidak direkam dan tidak disimpan di server</span>
+    <span>Hanya gambar layar terakhir yang disimpan sementara, dihapus saat HP diputus</span>
     @if ($apk)<span>Unduh APK: <b>{{ parse_url(route('unduh-apk'), PHP_URL_HOST) }}/unduh-apk</b></span>@endif
     <span class="galat" id="galat"></span>
   </footer>
@@ -137,6 +148,9 @@
   const QR = (n, v) => @json(url('/mirror/qr/'.$sesi)) + `/${n}.svg?k=${encodeURIComponent(KUNCI)}&v=${v}`;
   const QR_ADA = @json($qrTersedia);
   const NAMA_PERAN = { admin: 'Admin', kepala_kantor: 'Kepala Kantor', manajer: 'Manajer', staf: 'Staf Teknisi' };
+  const TINGKAT = { 1: 'Jernih', 2: 'Normal', 3: 'Hemat', 4: 'Darurat' };
+  const BATAS_LEMAH = 10;   // detik tanpa kabar dari HP: tampilkan "Sinyal terputus"
+  const BATAS_LEPAS = 90;   // detik tanpa kabar: anggap HP sudah pergi, kosongkan slot
 
   // ---------- skala kanvas & jam ----------
   const kanvas = document.getElementById('kanvas');
@@ -176,14 +190,16 @@
   const slot = {};   // nomor -> { el, versi, pc, statusLokal }
   document.querySelectorAll('.slot').forEach((el) => {
     const n = +el.dataset.nomor;
-    slot[n] = { el, versi: -1, pc: null, putusSejak: null };
+    slot[n] = { el, versi: -1, pc: null, putusSejak: null, mode: null, urut: 0, ambil: false, url: null };
     el.querySelector('.tutup').onclick = () => kosongkan(n);
   });
 
   function tampil(n, status, pengguna) {
     const s = slot[n], el = s.el;
-    el.classList.remove('kosong', 'menyambung', 'tersambung');
+    el.classList.remove('kosong', 'menyambung', 'tersambung', 'lemah');
     el.classList.add(status);
+    el.classList.toggle('mode-gambar', s.mode === 'gambar');
+    if (status === 'kosong') el.querySelector('.sinyal').textContent = '';
     const peran = el.querySelector('.peran');
     peran.className = 'peran' + (pengguna?.peran_kode ? ' ' + pengguna.peran_kode : '');
     el.querySelector('.nama').textContent = pengguna ? pengguna.nama : 'Belum ada HP';
@@ -196,7 +212,8 @@
         (QR_ADA ? `<div class="qr"><img alt="QR slot ${n}" src="${QR(n, s.versi)}"></div>` : `<div class="petunjuk">Pustaka QR belum terpasang di server</div>`) +
         `<div class="petunjuk">Buka aplikasi <b>SI-ASET</b><br>lalu pindai QR ini</div>`;
     } else if (status === 'menyambung' || (status === 'tersambung' && !s.terhubung)) {
-      isi.innerHTML = `<div class="putar"></div><div class="petunjuk">Menyambungkan<br><b>${escapeHtml(pengguna?.nama || '')}</b></div>`;
+      const teks = s.mode === 'gambar' ? 'Menunggu gambar layar' : 'Menyambungkan';
+      isi.innerHTML = `<div class="putar"></div><div class="petunjuk">${teks}<br><b>${escapeHtml(pengguna?.nama || '')}</b></div>`;
     }
     hitung();
   }
@@ -213,6 +230,52 @@
     if (s.pc) { s.pc.onconnectionstatechange = null; s.pc.ontrack = null; s.pc.close(); }
     s.pc = null; s.terhubung = false; s.putusSejak = null;
     s.el.querySelector('video').srcObject = null;
+    // Mode gambar: buang gambar terakhir dari layar dan memori.
+    const img = s.el.querySelector('img.layar');
+    img.removeAttribute('src');
+    if (s.url) URL.revokeObjectURL(s.url);
+    s.url = null; s.urut = 0; s.mode = null;
+  }
+
+  // ---------- mode gambar ----------
+  // Ambil gambar baru hanya bila nomor urutnya berubah, satu permintaan per slot pada satu waktu.
+  async function ambilGambar(n, urut) {
+    const s = slot[n];
+    if (s.ambil) return;
+    s.ambil = true;
+    try {
+      const res = await fetch(`${API}/slot/${n}/gambar?u=${urut}`, { headers: { 'X-Kunci-Layar': KUNCI }, cache: 'no-store' });
+      if (!res.ok || s.mode !== 'gambar') return;
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const img = s.el.querySelector('img.layar');
+      // Pasang setelah gambar siap agar pergantian tidak berkedip.
+      await new Promise((ok) => { const pra = new Image(); pra.onload = pra.onerror = ok; pra.src = url; });
+      if (s.mode !== 'gambar') { URL.revokeObjectURL(url); return; }
+      img.src = url;
+      if (s.url) URL.revokeObjectURL(s.url);
+      s.url = url; s.urut = urut;
+      if (!s.terhubung) { s.terhubung = true; tampil(n, 'tersambung', s.pengguna); }
+    } catch (_) {
+      // gangguan jaringan sesaat: dicoba lagi pada putaran berikutnya
+    } finally { s.ambil = false; }
+  }
+
+  function perbaruiGambar(n, info) {
+    const s = slot[n];
+    const sinyal = s.el.querySelector('.sinyal');
+    if (!info) { sinyal.className = 'sinyal'; sinyal.textContent = 'Menunggu gambar pertama…'; return; }
+    if (info.urut > 0 && info.urut !== s.urut) ambilGambar(n, info.urut);
+
+    const t = info.tingkat || 2;
+    const respon = info.ms != null ? ` · ${(info.ms / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 })} dtk` : '';
+    sinyal.className = 'sinyal t' + t;
+    sinyal.textContent = `● ${TINGKAT[t] || '-'}${respon}`;
+
+    const lemah = info.umur > BATAS_LEMAH;
+    s.el.classList.toggle('lemah', lemah);
+    if (lemah) { sinyal.className = 'sinyal t4'; sinyal.textContent = `● Terputus ${Math.round(info.umur)} dtk`; }
+    if (info.umur > BATAS_LEPAS) kosongkan(n);
   }
 
   async function kosongkan(n) {
@@ -279,10 +342,13 @@
         s.pengguna = d.pengguna;
         if (d.versi !== s.versi) {
           // Slot berubah (HP baru, HP berhenti, atau direset): mulai ulang tampilan slot ini.
-          if (d.status === 'kosong') tutupPc(d.nomor);
+          tutupPc(d.nomor);
           s.versi = d.versi;
-          tampil(d.nomor, d.status, d.pengguna);
+          s.mode = d.mode;
+          // Mode gambar baru dianggap tampil setelah gambar pertama tiba.
+          tampil(d.nomor, d.mode === 'gambar' && d.status === 'tersambung' ? 'menyambung' : d.status, d.pengguna);
         }
+        if (d.mode === 'gambar' && d.status === 'tersambung') perbaruiGambar(d.nomor, d.gambar);
         if (d.status === 'menyambung' && d.offer && s.versiDijawab !== d.versi) {
           tampil(d.nomor, 'menyambung', d.pengguna);
           terimaOffer(d.nomor, d);
@@ -296,7 +362,7 @@
     } finally { sibuk = false; }
   }
 
-  muatIce().then(() => { poll(); setInterval(poll, 1500); });
+  muatIce().then(() => { poll(); setInterval(poll, 1000); });
   setInterval(muatIce, 30 * 60 * 1000);
 })();
 </script>

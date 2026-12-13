@@ -250,7 +250,7 @@
     .logo { width: 44px; height: 44px; font-size: 16px; border-radius: 12px; }
     .status-global { justify-self: start; font-size: 13px; padding: 8px 16px; gap: 10px; }
     .status-global .titik { width: 10px; height: 10px; }
-    .jam-wrap { justify-self: stretch; display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 10px; }
+    .jam-wrap { justify-self: stretch; display: grid; grid-template-columns: 1fr 1fr auto auto; align-items: center; gap: 10px; }
     .unduh-apk { grid-column: 1 / -1; }
     .tombol-kelola { opacity: 1; justify-content: center; }
     .jam { text-align: right; } .jam .waktu { font-size: 26px; } .jam .tanggal { font-size: 12px; }
@@ -315,6 +315,10 @@
       <a class="tombol-kelola" href="{{ route('kelola-aset.index') }}" title="Kelola data aset (Admin/Manajer)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
         <span>Kelola Aset</span>
+      </a>
+      <a class="tombol-kelola" href="{{ route('mirror', request()->filled('kunci') ? ['kunci' => request('kunci')] : []) }}" title="Tampilkan layar HP setiap peran di layar ini (Mirror ke TV)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
+        <span>Mirror ke TV</span>
       </a>
       <div class="live" id="live">
         <svg viewBox="0 0 46 46"><circle cx="23" cy="23" r="19" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="4"/><circle id="hitung" cx="23" cy="23" r="19" fill="none" stroke="#3fb5ff" stroke-width="4" stroke-linecap="round" transform="rotate(-90 23 23)" stroke-dasharray="119.4" stroke-dashoffset="0"/></svg>
