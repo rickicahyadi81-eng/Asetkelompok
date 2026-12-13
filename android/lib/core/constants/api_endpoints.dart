@@ -1,18 +1,13 @@
-import 'dart:io';
-import 'package:flutter/foundation.dart';
-
 class ApiEndpoints {
-  // Default host determination based on platform
-  static String get defaultBaseUrl {
-    if (kIsWeb) {
-      return 'http://192.168.1.5:8000/api/v1';
-    } else if (Platform.isAndroid) {
-      // 10.0.2.2 is standard Android emulator loopback to host PC
-      return 'http://10.0.2.2:8000/api/v1';
-    } else {
-      return 'http://127.0.0.1:8000/api/v1';
-    }
-  }
+  /// Server produksi (hosting). Dipakai secara default oleh semua build.
+  static const String serverHosting = 'https://siaset.richard-ai.pro/api/v1';
+
+  /// Server lokal untuk pengembangan: emulator Android mengakses laptop via 10.0.2.2.
+  static const String serverLokalEmulator = 'http://10.0.2.2:8000/api/v1';
+
+  /// Bisa diganti saat build/run tanpa mengubah kode, contoh untuk server lokal:
+  ///   flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000/api/v1
+  static const String defaultBaseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: serverHosting);
 
   // Active base URL (can be overridden by user in settings)
   static String baseUrl = defaultBaseUrl;

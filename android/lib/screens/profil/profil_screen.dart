@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/api_endpoints.dart';
+import '../../core/widgets/pilihan_server_cepat.dart';
 import '../../core/constants/colors.dart';
 import '../../core/providers/auth_provider.dart';
 import '../../core/providers/theme_provider.dart';
@@ -38,13 +39,15 @@ class _ProfilScreenState extends State<ProfilScreen> {
             TextField(
               controller: controller,
               decoration: const InputDecoration(
-                hintText: 'http://10.0.2.2:8000/api/v1',
+                hintText: ApiEndpoints.serverHosting,
                 border: OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 8),
+            PilihanServerCepat(controller: controller),
+            const SizedBox(height: 4),
             const Text(
-              'Gunakan 10.0.2.2 untuk Android Emulator, atau IP lokal PC (misal: 192.168.1.5) untuk perangkat fisik.',
+              'Hosting untuk pemakaian normal. Lokal: 10.0.2.2 (emulator) atau IP laptop, misal 192.168.1.5, untuk HP fisik.',
               style: TextStyle(fontSize: 11, color: Colors.grey),
             ),
           ],

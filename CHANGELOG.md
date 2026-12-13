@@ -9,6 +9,7 @@ Perubahan penting per pertemuan, terbaru di atas. Rincian tiap pertemuan ada di 
 - Kartu daftar penugasan menampilkan nama dan kode aset.
 - Detail penugasan menampilkan foto bukti asli dari staf (bisa diperbesar).
 
+- **Aplikasi mobile memakai server hosting** `https://siaset.richard-ai.pro/api/v1` secara default. Server lokal tetap bisa dipakai lewat `--dart-define=API_BASE_URL=...` atau tombol cepat Hosting/Lokal di pengaturan server.
 - **Label QR aset:** tombol **Cetak** (dialog cetak Android, label 80 x 50 mm) dan **Export PDF** (bagikan/simpan file PDF) di bawah QR pada detail aset.
 - **Halaman utama `/` = War Room** (`/monitoring` tetap sebagai alias).
 - **Kelola Aset web** (`/kelola-aset`, login Admin/Manajer):

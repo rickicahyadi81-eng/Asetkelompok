@@ -183,7 +183,13 @@ flutter pub get
 flutter run
 ```
 
-Di emulator, aplikasi menghubungi server lewat `http://10.0.2.2:8000`. Untuk HP fisik, ketuk tulisan `Server: …` di bagian bawah layar Login, lalu isi `http://<IP-laptop>:8000/api/v1`.
+Secara default aplikasi memakai **server hosting** `https://siaset.richard-ai.pro/api/v1`, jadi `flutter run` langsung terhubung ke data online.
+
+Untuk menguji dengan **server Laravel di laptop sendiri**:
+```bash
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000/api/v1
+```
+Bisa juga dengan mengetuk tulisan `Server: …` di layar Login (atau menu Profil → Host Server API), lalu pilih **Hosting** atau **Lokal (emulator)**. Untuk HP fisik di jaringan yang sama, isi `http://<IP-laptop>:8000/api/v1`.
 
 ```bash
 # Galeri pratinjau layar UI tanpa backend
@@ -237,8 +243,7 @@ Langkah setelah upload:
    php artisan config:cache && php artisan route:cache && php artisan view:cache
    ```
 3. Pastikan folder `storage/` dan `bootstrap/cache/` dapat ditulis server (chmod 775).
-4. Aplikasi mobile: ganti alamat server di `android/lib/core/constants/api_endpoints.dart` menjadi
-   `https://domain-anda/api/v1`, lalu build ulang APK.
+4. Aplikasi mobile: alamat hosting diatur di `serverHosting` pada `android/lib/core/constants/api_endpoints.dart` (saat ini `https://siaset.richard-ai.pro/api/v1`). Kalau domain berganti, ubah di sana lalu build ulang APK.
 5. TV monitoring: buka `https://domain-anda/?kunci=isi-bebas-rahasia`, lalu klik dua kali untuk layar penuh.
 
 ## 🔄 Sinkronisasi Repositori (Git Workflow Tim)
