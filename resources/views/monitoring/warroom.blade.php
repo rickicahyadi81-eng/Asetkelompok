@@ -463,6 +463,8 @@
   function hitung(el, target, format = (v) => Math.round(v).toLocaleString('id-ID')) {
     const awal = nilaiLama.get(el) ?? 0;
     nilaiLama.set(el, target);
+    // Hormati pengaturan "kurangi animasi" di perangkat: angka langsung tampil final.
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { el.innerHTML = format(target); return; }
     const mulai = performance.now(), durasi = 1100;
     const langkah = (t) => {
       const p = Math.min(1, (t - mulai) / durasi), e = 1 - Math.pow(1 - p, 3);

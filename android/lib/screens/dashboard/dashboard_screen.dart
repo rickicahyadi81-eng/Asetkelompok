@@ -14,6 +14,7 @@ import '../laporan/laporan_screen.dart';
 import '../notifikasi/notifikasi_screen.dart';
 import '../operasional/operasional_hub_screen.dart';
 import '../pengguna/pengguna_list_screen.dart';
+import '../admin/admin_hub_screen.dart';
 import '../penugasan/penugasan_form_screen.dart';
 import '../profil/profil_screen.dart';
 import '../scan/scan_screen.dart';
@@ -522,6 +523,45 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ),
         const SizedBox(height: 16),
 
+        // Modul Admin (Tugas 11): Data Master & Data Transaksi dari aplikasi
+        GlassCard(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          borderColor: AppColors.orangePrimary.withValues(alpha: 0.45),
+          onTap: () {
+            Navigator.push(context, MaterialPageRoute(builder: (context) => const AdminHubScreen()))
+                .then((_) => _loadDashboard());
+          },
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppColors.orangePrimary.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(Icons.admin_panel_settings_rounded, color: AppColors.orangePrimary, size: 24),
+              ),
+              const SizedBox(width: 14),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Modul Admin', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                    SizedBox(height: 2),
+                    Text(
+                      'Kelola data master (kategori, vendor, kantor, divisi, kontrak) & transaksi.',
+                      style: TextStyle(fontSize: 11, color: Colors.grey),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: AppColors.orangePrimary),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+
         // Quick Button to Kelola Pengguna (Frame 17 & 18)
         GlassCard(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -762,6 +802,45 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // Modul Admin (Tugas 11): Data Master & Data Transaksi dari aplikasi
+        GlassCard(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          borderColor: AppColors.orangePrimary.withValues(alpha: 0.45),
+          onTap: () {
+            Navigator.push(context, MaterialPageRoute(builder: (context) => const AdminHubScreen()))
+                .then((_) => _loadDashboard());
+          },
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppColors.orangePrimary.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(Icons.admin_panel_settings_rounded, color: AppColors.orangePrimary, size: 24),
+              ),
+              const SizedBox(width: 14),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Modul Admin', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                    SizedBox(height: 2),
+                    Text(
+                      'Kelola data master (kategori, vendor, kantor, divisi, kontrak) & transaksi.',
+                      style: TextStyle(fontSize: 11, color: Colors.grey),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: AppColors.orangePrimary),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [

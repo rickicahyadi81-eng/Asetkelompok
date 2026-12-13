@@ -36,7 +36,7 @@ class MasterController extends Controller
             return response()->json(['status' => 'error', 'pesan' => 'Validasi gagal.', 'errors' => $validator->errors()], 422);
         }
 
-        $kategori = KategoriAset::create($request->all());
+        $kategori = KategoriAset::create($this->residuKosongJadiNol($validator->validated()));
         AuditLogService::catat('Master', 'create', "Tambah kategori aset [{$kategori->kode_kategori}] {$kategori->nama_kategori}");
 
         return response()->json(['status' => 'success', 'pesan' => 'Kategori aset berhasil ditambahkan.', 'data' => $kategori], 201);
@@ -59,10 +59,20 @@ class MasterController extends Controller
             return response()->json(['status' => 'error', 'pesan' => 'Validasi gagal.', 'errors' => $validator->errors()], 422);
         }
 
-        $kategori->update($validator->validated());
+        $kategori->update($this->residuKosongJadiNol($validator->validated()));
         AuditLogService::catat('Master', 'update', "Ubah kategori aset [{$kategori->kode_kategori}] {$kategori->nama_kategori}");
 
         return response()->json(['status' => 'success', 'pesan' => 'Kategori aset berhasil diperbarui.', 'data' => $kategori]);
+    }
+
+    /** Kolom persentase_residu NOT NULL di MySQL: isian kosong berarti tanpa residu (0%). */
+    private function residuKosongJadiNol(array $data): array
+    {
+        if (array_key_exists('persentase_residu', $data) && $data['persentase_residu'] === null) {
+            $data['persentase_residu'] = 0;
+        }
+
+        return $data;
     }
 
     public function destroyKategori($id): JsonResponse
