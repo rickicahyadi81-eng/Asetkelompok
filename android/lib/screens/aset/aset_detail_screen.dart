@@ -11,6 +11,7 @@ import '../../core/constants/api_endpoints.dart';
 import '../../core/constants/colors.dart';
 import '../../core/providers/auth_provider.dart';
 import '../../core/services/api_service.dart';
+import '../../core/services/label_qr_pdf.dart';
 import '../../core/widgets/aset_foto.dart';
 import '../../core/widgets/custom_badge.dart';
 import '../../core/widgets/glass_card.dart';
@@ -485,43 +486,133 @@ class _AsetDetailScreenState extends State<AsetDetailScreen> {
   }
 
   void _showQrModal(BuildContext context) {
+    final messenger = ScaffoldMessenger.of(context);
+    String? proses; // 'cetak' | 'pdf' saat sedang berjalan
+
+    Future<void> jalankan(String jenis, StateSetter setSheet, Future<void> Function() aksi) async {
+      if (proses != null) return;
+      setSheet(() => proses = jenis);
+      try {
+        await aksi();
+      } catch (e) {
+        messenger.showSnackBar(SnackBar(
+          content: Text('Gagal ${jenis == 'cetak' ? 'mencetak' : 'membuat PDF'} label: $e'),
+          backgroundColor: AppColors.statusDanger,
+        ));
+      } finally {
+        if (mounted) setSheet(() => proses = null);
+      }
+    }
+
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-      builder: (ctx) => Container(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey.shade400, borderRadius: BorderRadius.circular(2))),
-            const SizedBox(height: 16),
-            const Text('Label QR Code Resmi Aset', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-            const SizedBox(height: 6),
-            Text(_aset.namaAset, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13)),
-            Text(_aset.nomorIndex, style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.orangePrimary)),
-            const SizedBox(height: 20),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.grey.shade300),
-              ),
-              child: QrImageView(
-                data: _aset.nomorIndex,
-                version: QrVersions.auto,
-                size: 180.0,
-                eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: AppColors.navyPrimary),
-                dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: AppColors.navyPrimary),
-              ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) => SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey.shade400, borderRadius: BorderRadius.circular(2))),
+                const SizedBox(height: 16),
+                const Text('Label QR Code Resmi Aset', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                const SizedBox(height: 6),
+                Text(_aset.namaAset, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13)),
+                Text(_aset.nomorIndex, style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.orangePrimary)),
+                const SizedBox(height: 20),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: Colors.grey.shade300),
+                  ),
+                  child: QrImageView(
+                    data: _aset.nomorIndex,
+                    version: QrVersions.auto,
+                    size: 180.0,
+                    eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: AppColors.navyPrimary),
+                    dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: AppColors.navyPrimary),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                const Text('Dapat dipindai oleh modul scan SI-ASET di Android', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _tombolLabel(
+                        label: 'Cetak',
+                        ikon: Icons.print_rounded,
+                        utama: true,
+                        sibuk: proses == 'cetak',
+                        aktif: proses == null,
+                        onTap: () => jalankan('cetak', setSheet, () => LabelQrPdf.cetak(_aset)),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _tombolLabel(
+                        label: 'Export PDF',
+                        ikon: Icons.picture_as_pdf_rounded,
+                        utama: false,
+                        sibuk: proses == 'pdf',
+                        aktif: proses == null,
+                        onTap: () => jalankan('pdf', setSheet, () => LabelQrPdf.exportPdf(_aset)),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text('Ukuran label 80 x 50 mm', style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
+              ],
             ),
-            const SizedBox(height: 14),
-            const Text('Dapat dipindai oleh modul scan SI-ASET di Android', style: TextStyle(fontSize: 11, color: Colors.grey)),
-            const SizedBox(height: 16),
-          ],
+          ),
         ),
       ),
     );
+  }
+
+  Widget _tombolLabel({
+    required String label,
+    required IconData ikon,
+    required bool utama,
+    required bool sibuk,
+    required bool aktif,
+    required VoidCallback onTap,
+  }) {
+    final warna = utama ? Colors.white : AppColors.navyPrimary;
+    final isi = sibuk
+        ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.2, color: warna))
+        : Icon(ikon, color: warna, size: 20);
+    final teks = Text(label, style: TextStyle(fontWeight: FontWeight.bold, color: warna));
+    final bentuk = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
+    const jarak = EdgeInsets.symmetric(vertical: 14);
+
+    return utama
+        ? ElevatedButton.icon(
+            onPressed: aktif ? onTap : null,
+            icon: isi,
+            label: teks,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.orangePrimary,
+              disabledBackgroundColor: AppColors.orangePrimary.withValues(alpha: .6),
+              padding: jarak,
+              shape: bentuk,
+            ),
+          )
+        : OutlinedButton.icon(
+            onPressed: aktif ? onTap : null,
+            icon: isi,
+            label: teks,
+            style: OutlinedButton.styleFrom(
+              side: const BorderSide(color: AppColors.navyPrimary, width: 1.4),
+              padding: jarak,
+              shape: bentuk,
+            ),
+          );
   }
 
   Widget _buildInfoRow(String label, String value) {
