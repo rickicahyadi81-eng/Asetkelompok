@@ -353,7 +353,13 @@
 
 <script>
 (() => {
-  const URL_DATA = @json(route('monitoring.data', array_filter(['kunci' => $kunci])));
+  // Selalu ambil data dari origin (skema + domain) yang sama dengan halaman ini,
+  // supaya tidak terblokir mixed content di balik Cloudflare/proxy.
+  const URL_DATA = (() => {
+    const u = new URL(@json(route('monitoring.data', array_filter(['kunci' => $kunci]))), location.href);
+    u.protocol = location.protocol; u.host = location.host;
+    return u.toString();
+  })();
   const INTERVAL = Math.max(10, @json($intervalDetik)) * 1000;
   const RELOAD_PENUH = 6 * 60 * 60 * 1000; // muat ulang halaman tiap 6 jam agar TV tetap stabil
   const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];

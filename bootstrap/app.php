@@ -37,6 +37,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'peran' => \App\Http\Middleware\CekPeran::class,
         ]);
+
+        // Hosting di belakang Cloudflare / reverse proxy: baca X-Forwarded-Proto
+        // agar Laravel tahu permintaan aslinya https (kalau tidak, URL yang
+        // dibuat menjadi http:// dan diblokir browser sebagai mixed content).
+        $middleware->trustProxies(at: env('TRUSTED_PROXIES', '*'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //
