@@ -100,6 +100,13 @@
   .jam { text-align: right; }
   .jam .waktu { font-size: 40px; font-weight: 800; letter-spacing: .04em; line-height: 1; }
   .jam .tanggal { font-size: 14px; color: var(--redup); margin-top: 4px; }
+  .unduh-apk { display: flex; align-items: center; gap: 10px; padding: 5px 14px 5px 5px; border-radius: 14px; text-decoration: none; color: var(--teks);
+    border: 1px solid rgba(34,211,138,.35); background: rgba(34,211,138,.07); transition: border-color .2s, background .2s; }
+  .unduh-apk:hover { border-color: var(--hijau); background: rgba(34,211,138,.14); }
+  .unduh-apk img { width: 58px; height: 58px; border-radius: 9px; background: #fff; padding: 3px; display: block; }
+  .unduh-apk span { display: flex; flex-direction: column; font-size: 11.5px; color: var(--redup); line-height: 1.35; letter-spacing: .02em; }
+  .unduh-apk b { font-size: 14px; color: var(--hijau); letter-spacing: .03em; }
+  .unduh-apk small { font-size: 11px; color: var(--samar); }
   .tombol-kelola { display: flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 12px; font-size: 13px; font-weight: 700; letter-spacing: .04em;
     color: var(--redup); text-decoration: none; border: 1px solid var(--garis); background: rgba(255,255,255,.03); opacity: .55; transition: opacity .2s, color .2s, border-color .2s; }
   .tombol-kelola:hover { opacity: 1; color: var(--teks); border-color: var(--oranye); }
@@ -239,6 +246,12 @@
     </div>
     <div class="status-global hijau" id="status-global"><span class="titik"></span><span id="status-teks">MEMUAT DATA…</span></div>
     <div class="jam-wrap">
+      @if ($apk)
+      <a class="unduh-apk" href="{{ route('unduh-apk') }}" title="Unduh aplikasi Android SI-ASET{{ $apk['versi'] ? ' v'.$apk['versi'] : '' }} ({{ $apk['ukuran_mb'] }} MB)">
+        <img src="{{ route('unduh-apk.qr') }}" alt="QR unduh APK" width="58" height="58">
+        <span><b>Unduh Aplikasi</b>Scan / klik · Android{{ $apk['versi'] ? ' v'.$apk['versi'] : '' }}<small>{{ $apk['ukuran_mb'] }} MB</small></span>
+      </a>
+      @endif
       <a class="tombol-kelola" href="{{ route('kelola-aset.index') }}" title="Kelola data aset (Admin/Manajer)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
         <span>Kelola Aset</span>

@@ -215,6 +215,14 @@ MONITORING_KUNCI=          # kosong = War Room terbuka; diisi = buka dengan /?ku
 MONITORING_INTERVAL_DETIK=30
 ```
 
+## 📦 Build & Bagikan APK
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\build-apk.ps1
+```
+APK release tersimpan di `apk_release/` dan langsung bisa diunduh dari War Room (tombol/QR **Unduh Aplikasi**, alamat `/unduh-apk`).
+File APK tidak ikut ke git karena ukurannya besar (±75 MB). Untuk hosting, unggah isi `apk_release/` ke folder yang sama di server.
+
 ## 🌐 Upload ke Hosting (tanpa `/public` di URL)
 
 **Cara terbaik:** di panel hosting, arahkan *document root* domain ke folder `public/` proyek.

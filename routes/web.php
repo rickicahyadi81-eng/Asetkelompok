@@ -5,12 +5,17 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Web\AuthWebController;
 use App\Http\Controllers\Web\KelolaAsetController;
 use App\Http\Controllers\Web\MonitoringController;
+use App\Http\Controllers\Web\UnduhApkController;
 use App\Http\Middleware\PengelolaAsetWeb;
 
 // Halaman utama = layar War Room (monitoring TV). /monitoring tetap ada sebagai alias.
 Route::get('/', [MonitoringController::class, 'index'])->name('beranda');
 Route::get('/monitoring', [MonitoringController::class, 'index'])->name('monitoring');
 Route::get('/monitoring/data', [MonitoringController::class, 'data'])->name('monitoring.data');
+
+// Unduh APK aplikasi mobile (file dari folder apk_release/, hasil build-apk.ps1)
+Route::get('/unduh-apk', [UnduhApkController::class, 'unduh'])->name('unduh-apk');
+Route::get('/unduh-apk/qr.svg', [UnduhApkController::class, 'qr'])->name('unduh-apk.qr');
 
 // Login web untuk Admin/Manajer (akun sama dengan aplikasi mobile)
 Route::middleware('guest')->group(function () {

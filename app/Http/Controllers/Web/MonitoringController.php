@@ -29,6 +29,7 @@ class MonitoringController extends Controller
             'namaAplikasi' => 'SI-ASET',
             'intervalDetik' => (int) config('services.monitoring.interval', 30),
             'pengguna' => $request->user(),
+            'apk' => UnduhApkController::info(),
         ]);
     }
 
