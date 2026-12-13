@@ -233,6 +233,61 @@
 
   #layar-error { position: absolute; inset: 0; display: none; place-items: center; background: rgba(5,11,24,.92); z-index: 10; text-align: center; font-size: 22px; color: var(--redup); }
   #layar-error b { display: block; font-size: 34px; color: var(--merah); margin-bottom: 10px; }
+
+  /* ===== Tampilan HP / tablet tegak ===== */
+  @media (max-width: 900px) {
+    html, body { height: auto; overflow-x: hidden; overflow-y: auto; }
+    body.tanpa-kursor { cursor: auto; }
+    #kanvas { position: relative; left: auto; top: auto; width: 100%; height: auto; transform: none !important;
+      display: flex; flex-direction: column; gap: 12px; padding: 14px 12px 0; }
+    #kanvas::before { position: fixed; }
+    .panel { overflow: visible; padding: 14px; border-radius: 16px; }
+    .judul-panel { font-size: 11.5px; letter-spacing: .1em; flex-wrap: wrap; gap: 4px; }
+    .judul-panel small { font-size: 11px; }
+
+    header { grid-template-columns: 1fr; gap: 12px; }
+    .merek h1 { font-size: 20px; } .merek p { font-size: 12px; }
+    .logo { width: 44px; height: 44px; font-size: 16px; border-radius: 12px; }
+    .status-global { justify-self: start; font-size: 13px; padding: 8px 16px; gap: 10px; }
+    .status-global .titik { width: 10px; height: 10px; }
+    .jam-wrap { justify-self: stretch; display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 10px; }
+    .unduh-apk { grid-column: 1 / -1; }
+    .tombol-kelola { opacity: 1; justify-content: center; }
+    .jam { text-align: right; } .jam .waktu { font-size: 26px; } .jam .tanggal { font-size: 12px; }
+    .live svg { width: 34px; height: 34px; }
+
+    .kpi-baris { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .kpi { min-height: 120px; gap: 8px; padding: 14px 14px 14px 18px; }
+    .kpi .lbl { font-size: 11px; } .kpi .nilai { font-size: 27px; } .kpi .nilai small { font-size: 13px; }
+    .kpi .sub { font-size: 12px; flex-wrap: wrap; gap: 6px; }
+
+    .utama, .tengah, .tengah-atas, .kanan, .bawah { display: flex; flex-direction: column; gap: 12px; }
+    .gauge-wrap { height: 210px; } .gauge-wrap svg { width: 270px; height: 212px; }
+    .gauge-teks { top: 62px; } .gauge-teks .n { font-size: 64px; }
+    .komponen { gap: 10px; } .komponen .baris { grid-template-columns: 120px 1fr 46px; font-size: 13px; }
+
+    .donut-wrap { grid-template-columns: 136px 1fr; height: auto; }
+    .donut-wrap svg { width: 136px; height: 136px; }
+    .kantor-list .baris { grid-template-columns: 1fr 90px; grid-template-areas: "nama nilai" "bar bar"; gap: 6px 10px; }
+    .kantor-list .nama { grid-area: nama; } .kantor-list .nilai { grid-area: nilai; } .bar-kantor { grid-area: bar; height: 12px; }
+    .tren svg { height: 190px; }
+
+    .pipa { gap: 6px; } .tahap { padding: 8px 2px; } .tahap .n { font-size: 24px; } .tahap .l { font-size: 10.5px; }
+    .tahap::after { display: none; }
+    .pipa-info b { font-size: 18px; } .pipa-info div { font-size: 10.5px; padding: 7px 9px; }
+    table.staf { font-size: 13px; } table.staf th { font-size: 10px; padding: 0 3px 6px; } table.staf td { padding: 7px 3px; }
+    .peringkat { width: 22px; height: 22px; margin-right: 6px; font-size: 12px; }
+
+    .antrean b { font-size: 28px; } .tiga b { font-size: 32px; }
+    .alert { white-space: normal; font-size: 13.5px; }
+    .alert span:last-child { overflow: visible; }
+
+    .ticker { position: sticky; bottom: 0; z-index: 5; margin: 4px -12px 0; padding: 10px 12px; }
+    .ticker .lbl { font-size: 11px; padding: 5px 10px; margin-right: 10px; }
+    .ticker .isi { font-size: 13px; }
+    #layar-error { position: fixed; padding: 20px; font-size: 16px; }
+    #layar-error b { font-size: 22px; }
+  }
 </style>
 </head>
 <body>
@@ -418,10 +473,15 @@
   }
 
   // ===== Skala kanvas 1920x1080 ke ukuran layar =====
+  // Layar lebar (TV/laptop): kanvas 1920x1080 diskalakan tanpa scroll.
+  // Layar sempit (HP/tablet tegak): tata letak susun ke bawah dari CSS, tanpa skala.
+  const modeHp = matchMedia('(max-width: 900px)');
   function skala() {
+    if (modeHp.matches) { $('kanvas').style.transform = ''; return; }
     const s = Math.min(innerWidth / 1920, innerHeight / 1080);
     $('kanvas').style.transform = `translate(-50%, -50%) scale(${s})`;
   }
+  modeHp.addEventListener?.('change', skala);
   addEventListener('resize', skala); skala();
 
   // ===== Jam =====

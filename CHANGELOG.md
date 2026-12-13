@@ -9,6 +9,7 @@ Perubahan penting per pertemuan, terbaru di atas. Rincian tiap pertemuan ada di 
 - Kartu daftar penugasan menampilkan nama dan kode aset.
 - Detail penugasan menampilkan foto bukti asli dari staf (bisa diperbesar).
 
+- **War Room mendukung HP:** layar ≤ 900 px memakai tata letak susun ke bawah (bisa di-scroll); TV/laptop tetap kanvas 1920×1080 tanpa scroll.
 - **Unduh APK dari War Room:** tombol + QR code "Unduh Aplikasi" di header (alamat `/unduh-apk`). Skrip `build-apk.ps1` membangun APK release ke folder `apk_release/`.
 - **Aplikasi mobile memakai server hosting** `https://siaset.richard-ai.pro/api/v1` secara default. Server lokal tetap bisa dipakai lewat `--dart-define=API_BASE_URL=...` atau tombol cepat Hosting/Lokal di pengaturan server.
 - **Label QR aset:** tombol **Cetak** (dialog cetak Android, label 80 x 50 mm) dan **Export PDF** (bagikan/simpan file PDF) di bawah QR pada detail aset.
