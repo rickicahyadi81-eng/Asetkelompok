@@ -42,6 +42,13 @@ return [
         'credentials' => env('FIREBASE_CREDENTIALS'),
     ],
 
+    'cloudflare_turn' => [
+        // TURN Cloudflare (Realtime) untuk Mirror ke TV saat HP memakai paket data.
+        'key_id' => env('CLOUDFLARE_TURN_KEY_ID'),
+        'api_token' => env('CLOUDFLARE_TURN_API_TOKEN'),
+        'ttl' => (int) env('CLOUDFLARE_TURN_TTL', 21600),
+    ],
+
     'monitoring' => [
         // Kunci akses layar War Room: /monitoring?kunci=...
         'kunci' => env('MONITORING_KUNCI', ''),

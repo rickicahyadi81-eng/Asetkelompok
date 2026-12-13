@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DepresiasiController;
 use App\Http\Controllers\Api\LaporanController;
 use App\Http\Controllers\Api\MasterController;
+use App\Http\Controllers\Api\MirrorController;
 use App\Http\Controllers\Api\NotifikasiController;
 use App\Http\Controllers\Api\OrganisasiController;
 use App\Http\Controllers\Api\PemeliharaanController;
@@ -37,6 +38,14 @@ Route::prefix('v1')->group(function () {
     Route::post('/auth/login', [AuthController::class, 'login']);
     Route::post('/auth/firebase-sync', [AuthController::class, 'firebaseSync'])->middleware('throttle:10,1');
 
+    // === MIRROR KE TV: endpoint layar TV (tanpa login, memakai kunci layar dari halaman /mirror) ===
+    Route::prefix('mirror/layar/{sesi}')->middleware('throttle:240,1')->group(function () {
+        Route::get('/', [MirrorController::class, 'layarStatus']);
+        Route::get('/ice', [MirrorController::class, 'layarIce']);
+        Route::post('/slot/{nomor}/jawaban', [MirrorController::class, 'layarJawab'])->whereNumber('nomor');
+        Route::post('/slot/{nomor}/kosongkan', [MirrorController::class, 'layarKosongkan'])->whereNumber('nomor');
+    });
+
     // === ROUTE TERPROTEKSI TOKEN SANCTUM ===
     Route::middleware('auth:sanctum')->group(function () {
 
@@ -47,6 +56,12 @@ Route::prefix('v1')->group(function () {
         Route::post('/auth/kata-sandi', [AuthController::class, 'gantiKataSandi']);
         Route::post('/perangkat-fcm', [AuthController::class, 'simpanPerangkatFcm']);
         Route::delete('/perangkat-fcm', [AuthController::class, 'hapusPerangkatFcm']);
+
+        // Mirror ke TV: HP menyiarkan layarnya ke halaman /mirror
+        Route::get('/mirror/ice', [MirrorController::class, 'ice']);
+        Route::post('/mirror/gabung', [MirrorController::class, 'gabung'])->middleware('throttle:30,1');
+        Route::get('/mirror/jawaban', [MirrorController::class, 'jawaban']);
+        Route::post('/mirror/berhenti', [MirrorController::class, 'berhenti']);
 
         // Dashboard Adaptif Berdasarkan Peran
         Route::get('/dashboard', [DashboardController::class, 'index']);

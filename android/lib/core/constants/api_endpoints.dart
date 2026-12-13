@@ -69,6 +69,12 @@ class ApiEndpoints {
   static String get prosesDepresiasi => '$baseUrl/depresiasi/hitung-batch';
   static String get rekomendasiPeremajaan => '$baseUrl/depresiasi/rekomendasi';
 
+  // Mirror ke TV (siaran layar HP ke halaman /mirror)
+  static String get mirrorIce => '$baseUrl/mirror/ice';
+  static String get mirrorGabung => '$baseUrl/mirror/gabung';
+  static String get mirrorJawaban => '$baseUrl/mirror/jawaban';
+  static String get mirrorBerhenti => '$baseUrl/mirror/berhenti';
+
   // Notifikasi
   static String get notifikasi => '$baseUrl/notifikasi';
   static String notifikasiBaca(int id) => '$baseUrl/notifikasi/$id/baca';

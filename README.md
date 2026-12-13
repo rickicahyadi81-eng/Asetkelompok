@@ -215,6 +215,23 @@ MONITORING_KUNCI=          # kosong = War Room terbuka; diisi = buka dengan /?ku
 MONITORING_INTERVAL_DETIK=30
 ```
 
+## 📺 Mirror ke TV (presentasi 6 HP sekaligus)
+
+Halaman **`/mirror`** menampilkan hingga **6 layar HP** anggota kelompok secara langsung di satu layar (TV/proyektor), misalnya Admin, Kepala Kantor, Manajer, dan Staf, sehingga setiap aksi langsung terlihat sesuai peran.
+
+1. Laptop yang tersambung ke TV membuka `https://domain-anda/mirror` → muncul 6 slot berisi QR.
+2. Di HP: login aplikasi → **Profil → Mirror ke TV** (atau menu Scan) → pindai QR salah satu slot → izinkan rekam layar.
+3. Layar HP muncul di slot tersebut, lengkap dengan nama dan peran. Tombol ✕ di slot (arahkan mouse) memutus HP itu.
+
+Teknis: video dikirim lewat **WebRTC** langsung dari HP ke browser TV (tidak direkam, tidak lewat server Laravel). Laravel hanya menukar SDP (`/api/v1/mirror/...`).
+HP yang memakai **paket data** berada di balik CGNAT operator, jadi perlu **TURN Cloudflare** (kuota gratis 1.000 GB/bulan). Isi di `.env`:
+
+```env
+CLOUDFLARE_TURN_KEY_ID=...      # Cloudflare dashboard > Realtime > TURN Server > buat TURN key
+CLOUDFLARE_TURN_API_TOKEN=...
+```
+Tanpa dua nilai itu hanya STUN yang dipakai (HP dan laptop sebaiknya satu WiFi/hotspot). Akses halaman `/mirror` mengikuti `MONITORING_KUNCI` seperti War Room.
+
 ## 📦 Build & Bagikan APK
 
 ```powershell

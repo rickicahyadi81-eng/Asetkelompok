@@ -11,6 +11,8 @@ import '../../core/services/firebase_service.dart';
 import '../../core/widgets/custom_badge.dart';
 import '../../core/widgets/glass_card.dart';
 import '../auth/login_screen.dart';
+import '../../core/services/mirror_siaran.dart';
+import '../mirror/mirror_screen.dart';
 
 class ProfilScreen extends StatefulWidget {
   const ProfilScreen({super.key});
@@ -415,6 +417,36 @@ class _ProfilScreenState extends State<ProfilScreen> {
 
                   const Divider(),
 
+                  // Mirror ke TV: siarkan layar HP ke halaman /mirror untuk presentasi
+                  AnimatedBuilder(
+                    animation: MirrorSiaran.instance,
+                    builder: (context, _) {
+                      final siaran = MirrorSiaran.instance;
+                      final tampil = siaran.status == StatusMirror.tersambung;
+                      return Material(
+                        type: MaterialType.transparency,
+                        child: ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: Icon(tampil ? Icons.cast_connected_rounded : Icons.cast_rounded,
+                              color: tampil ? const Color(0xFF16A34A) : AppColors.orangePrimary),
+                          title: const Text('Mirror ke TV', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                          subtitle: Text(
+                            tampil
+                                ? 'Sedang tampil di TV (slot ${siaran.nomorSlot})'
+                                : siaran.aktif
+                                    ? 'Menyambungkan…'
+                                    : 'Tampilkan layar HP ini di layar presentasi',
+                            style: const TextStyle(fontSize: 11),
+                          ),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MirrorScreen())),
+                        ),
+                      );
+                    },
+                  ),
+
+                  const Divider(),
+
                   // Server Configuration
                   Material(
                     type: MaterialType.transparency,
@@ -437,7 +469,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
             Center(
               child: Column(
                 children: [
-                  Text('SI-ASET Mobile v1.0.0', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.grey.shade600)),
+                  Text('SI-ASET Mobile v1.1.0', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.grey.shade600)),
                   Text('Laravel 12 Backend • MySQL + Firebase Hybrid', style: TextStyle(fontSize: 10, color: Colors.grey.shade500)),
                 ],
               ),

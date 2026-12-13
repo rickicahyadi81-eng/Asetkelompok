@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 
 use App\Http\Controllers\Web\AuthWebController;
 use App\Http\Controllers\Web\KelolaAsetController;
+use App\Http\Controllers\Web\MirrorController;
 use App\Http\Controllers\Web\MonitoringController;
 use App\Http\Controllers\Web\UnduhApkController;
 use App\Http\Middleware\PengelolaAsetWeb;
@@ -30,6 +31,11 @@ Route::get('/storage/{path}', function (string $path) {
 
     return response()->file($disk->path($path), ['Cache-Control' => 'public, max-age=604800']);
 })->where('path', '.+')->name('storage.cadangan');
+
+// Mirror ke TV: satu layar menampilkan hingga 6 layar HP (WebRTC). Signaling ada di routes/api.php.
+Route::get('/mirror', [MirrorController::class, 'index'])->name('mirror');
+Route::get('/mirror/gabung', [MirrorController::class, 'gabung'])->name('mirror.gabung');
+Route::get('/mirror/qr/{sesi}/{nomor}.svg', [MirrorController::class, 'qr'])->whereNumber('nomor')->name('mirror.qr');
 
 // Unduh APK aplikasi mobile (file dari folder apk_release/, hasil build-apk.ps1)
 Route::get('/unduh-apk', [UnduhApkController::class, 'unduh'])->name('unduh-apk');

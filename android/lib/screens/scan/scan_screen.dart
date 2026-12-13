@@ -5,6 +5,8 @@ import '../../core/constants/colors.dart';
 import '../../core/services/api_service.dart';
 import '../../models/aset_model.dart';
 import '../aset/aset_detail_screen.dart';
+import '../../core/services/mirror_siaran.dart';
+import '../mirror/mirror_screen.dart';
 
 class ScanScreen extends StatefulWidget {
   const ScanScreen({super.key});
@@ -51,6 +53,17 @@ class _ScanScreenState extends State<ScanScreen> {
     final cleanCode = rawCode.trim();
     if (cleanCode.isEmpty) {
       setState(() => _isProcessing = false);
+      return;
+    }
+
+    // QR dari halaman Mirror ke TV: alihkan ke layar siaran, bukan pencarian aset.
+    if (MirrorSiaran.qrMirror(cleanCode)) {
+      await _scannerController.stop();
+      if (!mounted) return;
+      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => MirrorScreen(kodeAwal: cleanCode)));
+      if (!mounted) return;
+      setState(() => _isProcessing = false);
+      await _scannerController.start();
       return;
     }
 

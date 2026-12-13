@@ -33,7 +33,9 @@ $versi, $build = $versiLengkap -split '\+', 2
 if (-not $build) { $build = '1' }
 
 Write-Host "==> Build APK release SI-ASET v$versi (build $build)" -ForegroundColor Cyan
-$argumen = @('build', 'apk', '--release')
+# Hanya prosesor HP sungguhan (arm 32-bit & arm64). x86_64 cuma untuk emulator dan membuat
+# APK melewati batas file GitHub 100 MB, padahal hosting mengambil APK lewat git pull.
+$argumen = @('build', 'apk', '--release', '--target-platform', 'android-arm,android-arm64')
 if ($ApiUrl) {
     $argumen += "--dart-define=API_BASE_URL=$ApiUrl"
     Write-Host "    API: $ApiUrl"
@@ -51,6 +53,13 @@ try {
 
 $sumber = Join-Path $android 'build\app\outputs\flutter-apk\app-release.apk'
 if (-not (Test-Path $sumber)) { throw "APK hasil build tidak ditemukan: $sumber" }
+
+# Cek ukuran SEBELUM menimpa APK lama di apk_release/.
+$batasGitHub = 100MB
+$ukuranBaru = (Get-Item $sumber).Length
+if ($ukuranBaru -ge $batasGitHub) {
+    throw ("APK {0:N1} MB melebihi batas GitHub 100 MB: push akan ditolak dan hosting tidak mendapat APK baru. APK lama tidak diubah." -f ($ukuranBaru / 1MB))
+}
 
 New-Item -ItemType Directory -Force -Path $tujuan | Out-Null
 # Simpan satu APK terbaru saja agar repositori tidak membengkak.

@@ -2,6 +2,12 @@
 
 Perubahan penting per pertemuan, terbaru di atas. Rincian tiap pertemuan ada di [`docs/`](docs/README.md).
 
+## [Mirror ke TV] (branch `feat/mirror-tv`, APK v1.1.0 build 2)
+### Ditambahkan
+- Halaman **`/mirror`**: satu layar TV menampilkan hingga 6 layar HP secara langsung (WebRTC), tiap slot punya QR sendiri, label nama + peran, status tersambung, tombol putus.
+- API signaling `/api/v1/mirror/*` (sesi di cache, token QR sekali pakai, kunci layar per sesi) dan tiket **TURN Cloudflare** (`CLOUDFLARE_TURN_KEY_ID`, `CLOUDFLARE_TURN_API_TOKEN`) agar HP berpaket data bisa tersambung.
+- Aplikasi Android: menu **Profil → Mirror ke TV** dan deteksi QR mirror di layar Scan; siaran layar memakai layanan foreground `mediaProjection` (Android 10–15), resolusi maks. ±1280 px, 15 fps, 1,2 Mbps.
+
 ## [Audit aplikasi] (branch `fix/audit-proses-bisnis-mobile`, belum dirilis)
 ### Ditambahkan
 - Foto profil aset: daftar aset bergaya marketplace (grid + foto), foto besar di detail aset, tombol Tambah/Ganti Foto (Admin/Manajer).
